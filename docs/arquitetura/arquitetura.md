@@ -30,7 +30,7 @@ flowchart TB
     subgraph UI["UI — screens + widgets"]
         direction LR
         MAP["MapScreen"]
-        DASH["DashboardScreen"]
+        DASH["OverviewScreen"]
         REG["RegionsScreen"]
         DC["DefesaCivilScreen"]
         DETAIL["HotspotDetailSheet"]
@@ -119,14 +119,18 @@ renderizam estado; não contêm regra de negócio.
 
 - **MapScreen** — focos de calor em tempo real sobre tiles OpenStreetMap (tema escuro),
   coloridos por risco, com raios das regiões monitoradas e legenda (RF01).
-- **DashboardScreen** — indicadores agregados (nº de focos, focos de risco alto, FRP total,
-  regiões em alerta), gráfico de pizza por risco e chip de fonte (ao vivo/amostra) (RF06).
+- **OverviewScreen** — indicadores agregados em ledger ("Balanço Orbital": nº de focos, focos de
+  risco alto, FRP total, regiões em alerta), barra de severidade empilhada (alto/médio/baixo),
+  sparkline de "Atividade · 24 horas" (FRP agregado por hora, desenhada com `CustomPaint`) e chip
+  de fonte (ao vivo/amostra) (RF06).
 - **RegionsScreen** — CRUD de regiões monitoradas; uso de GPS para a localização atual (RF03, RF08).
 - **DefesaCivilScreen** — lista priorizada por severidade (risco + FRP) com filtro por nível (RF07).
 - **HotspotDetailSheet** — bottom sheet com detalhes técnicos do foco (coordenadas, data/hora UTC,
   satélite/sensor, dia/noite, confiança, FRP, brilho, badge de risco) (RF05).
 
-Widgets reutilizáveis: `risk_badge` e `stat_card`.
+Widgets reutilizáveis: `precision` (componentes da linguagem visual "Instrumento de Precisão":
+ledger, barra de severidade e sparkline em `CustomPaint`). Design system em `theme/app_type.dart`
+(tipografia Bricolage Grotesque + JetBrains Mono via `google_fonts`) e `widgets/precision.dart`.
 
 ### 2. State — `state/` (providers `ChangeNotifier`)
 Camada de orquestração de UI e estado da aplicação.
@@ -202,4 +206,5 @@ o **RNF08 (confiabilidade do dado)** — detecções de baixa confiança nunca e
 ### Alerta por região
 Para cada região, `RegionAlert.evaluate` mantém os focos cuja **distância Haversine** ao centro é
 **≤ raio (km)**, calcula o risco agregado e a distância do foco mais próximo — alimentando o
-status exibido em RegionsScreen, os indicadores do Dashboard e a fila priorizada da Defesa Civil.
+status exibido em RegionsScreen, os indicadores da Visão Geral (OverviewScreen) e a fila
+priorizada da Defesa Civil.

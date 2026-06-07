@@ -145,7 +145,7 @@ A solução foi desenhada para um conjunto de atores complementares na prevenç�
 | **RF03** | Cadastrar, listar e remover regiões de interesse (nome, coordenadas, raio). |
 | **RF04** | Gerar alerta quando houver foco dentro do raio de uma região monitorada. |
 | **RF05** | Exibir detalhes técnicos de um foco (satélite, sensor, data/hora, confiança, FRP, brilho). |
-| **RF06** | Apresentar dashboard com indicadores agregados e distribuição por risco. |
+| **RF06** | Apresentar a Visão Geral com indicadores agregados e distribuição por risco. |
 | **RF07** | Listar focos priorizados por severidade para apoio à Defesa Civil, com filtro por risco. |
 | **RF08** | Permitir uso da localização atual (GPS) ao cadastrar uma região. |
 | **RF09** | Classificar automaticamente o risco de cada foco (baixo/médio/alto). |
@@ -188,7 +188,7 @@ Models: Hotspot, MonitoredRegion, RegionAlert, RiskLevel  +  Utils: Geo (haversi
 
 **Camadas:**
 
-- **UI (apresentação):** telas (`screens`) e componentes reutilizáveis (`widgets`, como `risk_badge` e `stat_card`). A UI apenas observa o estado e dispara ações; não contém regra de negócio.
+- **UI (apresentação):** telas (`screens`, com a `OverviewScreen` como Visão Geral) e componentes reutilizáveis (`widgets`, incluindo `precision.dart` — o kit do design system "Instrumento de Precisão" — e o `app_type.dart` com a tipografia Bricolage Grotesque + JetBrains Mono). A barra de severidade e a sparkline de atividade são desenhadas com `CustomPaint`. A UI apenas observa o estado e dispara ações; não contém regra de negócio.
 - **State (estado):** três providers baseados em `ChangeNotifier` — `SettingsProvider` (MAP_KEY e tema), `RegionsProvider` (regiões monitoradas e cálculo de alertas) e `HotspotsProvider` (focos de calor e ciclo de atualização). Notificam a UI quando há mudança.
 - **Repository:** o `HotspotRepository` é o ponto de orquestração que decide entre a fonte de dados ao vivo e o fallback de amostra. Abstrai a origem do dado para as camadas superiores.
 - **Data sources (fontes de dados):** `FirmsApi` (chamadas HTTP à NASA FIRMS), `SampleData` (carregamento do dataset de amostra embarcado em asset JSON) e `RegionStore` (persistência local via `shared_preferences`).
@@ -272,37 +272,37 @@ Os gateways expressam, respectivamente, a **resiliência** do sistema (Gateway 1
 
 ## 9. Mockups das telas principais
 
-A seguir, as cinco telas centrais da aplicação, cada uma com sua descrição funcional. Todas seguem a diretriz de **dark mode por padrão**, interface em **pt-BR** e **cores semânticas de risco** (RNF04).
+A seguir, as cinco telas centrais da aplicação, cada uma com sua descrição funcional. Todas seguem a linguagem visual **"Instrumento de Precisão"**: tema **escuro (dark-only)** sobre paleta carvão (#06080C) com acentos brasa (#F0883E) e azul-frio (#58A6FF), tipografia **Bricolage Grotesque** (títulos e numerais) combinada com **JetBrains Mono** (rótulos e dados), *eyebrows* em CAIXA ALTA espaçada, divisórias *hairline* de 1px, numerais tabulares, micro-marcas nos cantos e régua de latitude de assinatura. Interface em **pt-BR** e **cores semânticas de risco** (RNF04).
 
-### 9.1 Mapa
+### 9.1 Visão Geral
 
-![Mapa](mockups/01-mapa.svg)
+![Visão Geral](mockups/01-visao.png)
 
-A tela **Mapa** é a porta de entrada visual do Sentinela. Exibe os focos de calor em tempo real sobre um mapa interativo baseado em tiles do **OpenStreetMap** com tema escuro. Cada foco é representado por um marcador colorido conforme seu nível de risco (baixo, médio, alto), e os raios das regiões monitoradas aparecem desenhados sobre o mapa, permitindo perceber de imediato a proximidade entre focos e áreas de interesse. Uma **legenda de risco** orienta a leitura das cores, e o toque sobre qualquer foco abre o detalhe técnico (bottom sheet). Atende diretamente aos requisitos **RF01** (visualização em tempo real) e **RF02** (filtro por janela de tempo).
+A tela **Visão Geral** é o painel de instrumentos do Sentinela. Os indicadores são apresentados em formato **ledger** — o "Balanço Orbital" —, com cada métrica (total de focos, focos de risco alto, **FRP total em MW** e regiões em alerta) alinhada em linhas hairline com numerais tabulares, à maneira de um extrato técnico. A distribuição por risco aparece como uma **barra de severidade** empilhada (alto/médio/baixo), substituindo o antigo gráfico de pizza por uma leitura proporcional imediata da gravidade do cenário. Logo abaixo, a **sparkline "Atividade · 24 horas"** desenha o FRP agregado por hora, dando o pulso recente da atividade de fogo. Um *eyebrow* indica a **fonte do dado** (ao vivo ou amostra) e o horário da última atualização, reforçando a transparência sobre a procedência da informação. Atende ao **RF06** (indicadores agregados e distribuição por risco).
 
-### 9.2 Painel (Dashboard)
+### 9.2 Mapa
 
-![Painel](mockups/02-painel.svg)
+![Mapa](mockups/02-mapa.png)
 
-O **Painel** consolida a situação em indicadores agregados de leitura rápida: número total de focos, quantidade de focos de risco alto, **FRP total (MW)** somado e número de regiões em alerta. Um **gráfico de pizza** apresenta a distribuição dos focos por nível de risco, dando uma visão imediata da gravidade geral do cenário. Um *chip* indica a **fonte do dado** (ao vivo ou amostra) e o horário da última atualização, reforçando a transparência sobre a procedência da informação. Atende ao **RF06** (dashboard com indicadores e distribuição por risco).
+A tela **Mapa** exibe os focos de calor em tempo real sobre um mapa interativo baseado em tiles do **OpenStreetMap** com tema escuro, emoldurado por um **HUD** de instrumento — eyebrows em caixa alta, micro-marcas nos cantos e a régua de latitude de assinatura. Cada foco é um marcador colorido conforme seu nível de risco (baixo, médio, alto), e os raios das regiões monitoradas aparecem desenhados sobre o mapa, permitindo perceber de imediato a proximidade entre focos e áreas de interesse. Uma **legenda de risco** em JetBrains Mono orienta a leitura das cores, e o toque sobre qualquer foco abre o detalhe técnico (bottom sheet). Atende diretamente aos requisitos **RF01** (visualização em tempo real) e **RF02** (filtro por janela de tempo).
 
 ### 9.3 Regiões
 
-![Regiões](mockups/03-regioes.svg)
+![Regiões](mockups/03-regioes.png)
 
-A tela **Regiões** oferece o CRUD das áreas monitoradas: o usuário cadastra cada região informando nome, coordenada e raio (em km), podendo **usar a localização atual (GPS)** para preencher as coordenadas automaticamente. Cada região listada exibe seu status em tempo real — número de focos dentro do raio, distância do foco mais próximo e o risco agregado da região. Atende aos requisitos **RF03** (cadastrar, listar e remover regiões) e **RF08** (uso do GPS), observando o **RNF07** (geolocalização só com consentimento explícito).
+A tela **Regiões** oferece o CRUD das áreas monitoradas: o usuário cadastra cada região informando nome, coordenada e raio (em km), podendo **usar a localização atual (GPS)** para preencher as coordenadas automaticamente. Cada região é listada como uma ficha de instrumento — rótulos em caixa alta, numerais tabulares e divisórias hairline — exibindo seu status em tempo real: número de focos dentro do raio, distância do foco mais próximo e o risco agregado da região. Atende aos requisitos **RF03** (cadastrar, listar e remover regiões) e **RF08** (uso do GPS), observando o **RNF07** (geolocalização só com consentimento explícito).
 
 ### 9.4 Defesa Civil
 
-![Defesa Civil](mockups/04-defesa-civil.svg)
+![Defesa Civil](mockups/04-defesa-civil.png)
 
-A tela **Defesa Civil** é a visão operacional de resposta. Apresenta a lista de focos **priorizada por severidade** (combinação de risco e FRP), com um **banner de prioridade** destacando a situação mais crítica e um **filtro por nível** de risco para refinar a triagem. O toque sobre um item abre o detalhe completo do foco. É a materialização do "último elo" da cadeia órbita → ação, fornecendo ao agente de Defesa Civil exatamente a informação necessária para decidir onde atuar primeiro. Atende ao **RF07** (listagem priorizada com filtro por risco).
+A tela **Defesa Civil** é a visão operacional de resposta. Apresenta os focos como uma **fila numerada** e **priorizada por severidade** (combinação de risco e FRP), com um **banner de prioridade** destacando a situação mais crítica e um **filtro por nível** de risco para refinar a triagem. Cada linha traz o índice de prioridade, o risco e os dados do foco em numerais tabulares, e o toque sobre o item abre o detalhe completo. É a materialização do "último elo" da cadeia órbita → ação, fornecendo ao agente de Defesa Civil exatamente a informação necessária para decidir onde atuar primeiro. Atende ao **RF07** (listagem priorizada com filtro por risco).
 
 ### 9.5 Detalhe do foco
 
-![Detalhe](mockups/05-detalhe-foco.svg)
+![Detalhe do foco](mockups/05-detalhe-foco.png)
 
-O **Detalhe do foco** é exibido como um *bottom sheet* acionado ao tocar em um foco no mapa ou nas listas. Apresenta todos os dados técnicos da detecção: coordenadas, data/hora em UTC, satélite e sensor de origem, indicação dia/noite, **confiança (%)**, **FRP (MW)**, **brilho (K)** e um *badge* indicando o nível de risco classificado. É a transparência técnica completa sobre cada detecção orbital, atendendo ao **RF05** (detalhes técnicos do foco).
+O **Detalhe do foco** é exibido como um *bottom sheet* acionado ao tocar em um foco no mapa ou nas listas. Apresenta todos os dados técnicos da detecção em layout de instrumento — rótulos em JetBrains Mono e valores em numerais tabulares: coordenadas, data/hora em UTC, satélite e sensor de origem, indicação dia/noite, **confiança (%)**, **FRP (MW)**, **brilho (K)** e um *badge* indicando o nível de risco classificado. É a transparência técnica completa sobre cada detecção orbital, atendendo ao **RF05** (detalhes técnicos do foco).
 
 ---
 
@@ -318,7 +318,8 @@ A seleção tecnológica foi orientada por três princípios: **portabilidade** 
 | **http 1.2** | Cliente HTTP | Realiza as chamadas à API NASA FIRMS de forma simples e leve, sem dependências pesadas. |
 | **provider 6** | Gerência de estado | Padrão `ChangeNotifier` simples e idiomático em Flutter, alinhado à arquitetura em camadas (RNF06); evita complexidade desnecessária para o escopo. |
 | **shared_preferences 2** | Persistência local | Armazena regiões monitoradas e a MAP_KEY localmente, sem necessidade de backend (RF03, RF10). |
-| **fl_chart 0.69** | Gráficos | Renderiza o gráfico de pizza de distribuição de risco no dashboard (RF06). |
+| **google_fonts** | Tipografia | Fornece **Bricolage Grotesque** (títulos e numerais) e **JetBrains Mono** (rótulos e dados) que sustentam a linguagem visual "Instrumento de Precisão" (RNF04). |
+| **CustomPaint (Flutter SDK)** | Visualização de dados | Desenha a barra de severidade empilhada e a sparkline de atividade 24h da Visão Geral diretamente no canvas, sem dependência de biblioteca de gráficos (RF06). |
 | **intl 0.19** | Internacionalização / datas | Formatação de datas e valores em pt-BR (RNF04). |
 | **flutter_lints + flutter_test** | Qualidade e testes | Linting padrão e testes unitários da heurística de risco e da geolocalização (RNF06). |
 | **API NASA FIRMS** | Fonte de dados orbital | Dado de satélite **real e gratuito** (RNF05); endpoint `GET /api/area/csv/{MAP_KEY}/{SOURCE}/{BBOX}/{DAY_RANGE}`, fontes `VIIRS_NOAA20_NRT`, `VIIRS_SNPP_NRT` e `MODIS_NRT`, com bbox do Brasil `-74,-34,-34,6`. |

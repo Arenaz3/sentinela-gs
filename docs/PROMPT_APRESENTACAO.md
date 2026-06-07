@@ -32,26 +32,31 @@ REGRAS DE CONTEÚDO:
 - Não invente métricas de mercado, preços ou estatísticas que não estejam aqui.
 - Mantenha o nome do produto "Sentinela" e a tagline em todos os lugares cabíveis.
 
-DIREÇÃO DE DESIGN (siga rigorosamente):
-- Tema escuro "espacial": sensação de observação da Terra, satélite, mapa de calor noturno.
+DIREÇÃO DE DESIGN — estética "Instrumento de Precisão" (siga rigorosamente):
+- Tema escuro "instrumento de precisão": sensação de painel de observação orbital, leitura de
+  dados de satélite, mapa de calor noturno. NADA de glassmorphism, blur ou fundos "aurora".
 - Paleta (dark mode), use exatamente estes HEX:
-  - Fundo: #0D1117
+  - Carvão (fundo): #06080C
   - Superfície (cards): #161B22
   - Superfície alternativa: #21262D
-  - Borda: #30363D
+  - Borda/hairline: #30363D
   - Texto principal: #E6EDF3
   - Texto suave/secundário: #8B949E
-  - Laranja (fogo/alerta): #F0883E
-  - Azul (dado/satélite): #58A6FF
+  - Brasa (fogo/alerta): #F0883E
+  - Azul-frio (dado/satélite): #58A6FF
   - Vermelho (risco alto): #F85149
   - Verde (estável/baixo risco): #3FB950
-- Tipografia moderna sem-serifa (ex.: Inter, Space Grotesk ou similar via Google Fonts);
-  títulos grandes e marcantes, hierarquia clara, bastante respiro.
-- Use ícones (emoji ou SVG inline) para satélite, fogo, mapa, alerta, escudo.
-- Estética: alta densidade visual mas LIMPA — grids, cards com borda sutil (#30363D),
-  glows discretos em laranja/azul, gradientes escuros, "starfield" sutil no fundo da capa,
-  acentos que lembram heatmap (laranja→vermelho) e trilhas de órbita (azul).
-- Use cores semânticas de risco de forma consistente: verde = baixo, laranja = médio,
+- Tipografia via Google Fonts: Bricolage Grotesque para títulos e números (grandes,
+  marcantes, com numerais tabulares); JetBrains Mono para rótulos, dados, eyebrows e código.
+- Eyebrows em CAIXA ALTA com bastante espaçamento entre letras (tracking) acima dos títulos.
+- Divisórias hairline de 1px (#30363D) separando blocos; nada de sombras pesadas ou glows.
+- Numerais tabulares e alinhados; sensação de "ledger" (livro-razão de dados) nas listas.
+- Detalhes de instrumento: micro-marcas nos cantos dos cards, régua de latitude vertical,
+  ticks e marcações finas — como um aparelho de medição.
+- Use ícones discretos (SVG inline) para satélite, fogo, mapa, alerta, escudo.
+- Estética: alta densidade visual mas LIMPA e sóbria — grids, cards com borda sutil (#30363D),
+  acentos pontuais de brasa/azul-frio, sem gradientes chamativos. Visual de painel técnico.
+- Use cores semânticas de risco de forma consistente: verde = baixo, brasa = médio,
   vermelho = alto.
 - Inclua rodapé discreto nos slides internos: "Sentinela · Grupo 46 · 3SIOA · FIAP GS 2026".
 
@@ -105,7 +110,7 @@ SLIDE 6 — TELAS E FUNCIONALIDADES
 - Título: "Tudo numa interface dark, em pt-BR"
 - Grid de 6 cards (uma linha por tela):
   - "Mapa" — focos em tempo real sobre OpenStreetMap (tema escuro), coloridos por risco; raios das regiões; toque abre detalhes; legenda de risco.
-  - "Painel" — nº de focos, focos de risco alto, FRP total (MW), regiões em alerta; gráfico de pizza por risco; chip de fonte (ao vivo/amostra) e horário.
+  - "Visão Geral" — ledger "Balanço Orbital" (nº de focos, focos de risco alto, FRP total em MW, regiões em alerta); barra de severidade empilhada (alto/médio/baixo) e sparkline "Atividade · 24 horas" (FRP por hora), desenhados com CustomPaint; chip de fonte (ao vivo/amostra) e horário.
   - "Regiões" — CRUD de regiões (nome, coordenada, raio em km); usar localização atual (GPS); status por região.
   - "Defesa Civil" — lista de focos priorizada por severidade; filtro por nível; banner de prioridade.
   - "Detalhe do foco" — coordenadas, data/hora UTC, satélite/sensor, dia/noite, confiança (%), FRP (MW), brilho (K), badge de risco.
@@ -120,7 +125,7 @@ SLIDE 7 — ARQUITETURA E TECNOLOGIAS
   - Repositório (HotspotRepository: orquestra ao vivo × amostra)
   - Fontes de dados (FirmsApi via HTTP, SampleData em JSON, RegionStore em shared_preferences)
   - Models + Utils (Geo/Haversine, RiskClassifier)
-- Coluna direita "Stack" (chips): Flutter + Dart · Material 3 · flutter_map + latlong2 (OpenStreetMap) · geolocator · http · provider · shared_preferences · fl_chart · intl · API NASA FIRMS.
+- Coluna direita "Stack" (chips): Flutter + Dart · Material 3 · flutter_map + latlong2 (OpenStreetMap) · geolocator · http · provider · shared_preferences · google_fonts (Bricolage Grotesque + JetBrains Mono) · CustomPaint (sparkline de atividade 24h + barra de severidade) · intl · API NASA FIRMS.
 - Rodapé do slide: "Sem API paga · funciona Android, iOS e Web a partir de um único código."
 
 SLIDE 8 — CLASSIFICAÇÃO DE RISCO
@@ -189,13 +194,17 @@ CONTEXTO (não invente; use só estes fatos):
 consome dados reais de focos de calor da NASA FIRMS, classifica risco e gera alertas por região.
 Lógica: órbita → dado → alerta → ação.
 
-DIREÇÃO DE DESIGN (igual ao pitch, mais sóbrio):
-- Dark mode "espacial". Paleta exata (HEX): fundo #0D1117, superfície #161B22, superfície alt
-  #21262D, borda #30363D, texto #E6EDF3, texto suave #8B949E, laranja #F0883E, azul #58A6FF,
+DIREÇÃO DE DESIGN — estética "Instrumento de Precisão" (igual ao pitch, mais sóbrio):
+- Dark mode "instrumento de precisão"; NADA de glassmorphism, blur ou fundos "aurora".
+  Paleta exata (HEX): carvão (fundo) #06080C, superfície #161B22, superfície alt #21262D,
+  borda/hairline #30363D, texto #E6EDF3, texto suave #8B949E, brasa #F0883E, azul-frio #58A6FF,
   vermelho #F85149, verde #3FB950.
-- Tipografia sem-serifa moderna; use uma fonte monoespaçada para nomes de classes/arquivos/código.
+- Tipografia via Google Fonts: Bricolage Grotesque para títulos e números (numerais tabulares);
+  JetBrains Mono para rótulos, eyebrows, nomes de classes/arquivos/código.
+- Eyebrows em CAIXA ALTA espaçada, divisórias hairline de 1px, numerais tabulares, sensação de
+  "ledger" nas listas, micro-marcas nos cantos dos cards e régua de latitude/ticks como aparelho.
 - Visual técnico: diagramas de blocos, setas de fluxo, chips de stack, blocos de código curtos.
-  Menos "marketing", mais clareza de engenharia. Cores de risco: verde/laranja/vermelho.
+  Menos "marketing", mais clareza de engenharia. Cores de risco: verde/brasa/vermelho.
 - Rodapé: "Sentinela · Grupo 46 · 3SIOA".
 
 ESTRUTURE EXATAMENTE ESTES SLIDES (7 slides):
@@ -209,7 +218,8 @@ SLIDE 2 — STACK
 - Título: "Stack e dependências"
 - Chips/lista: Flutter (Dart) + Material 3, dark mode · flutter_map 7 + latlong2 (tiles OpenStreetMap,
   sem chave paga) · geolocator 13 (GPS) · http 1.2 (chamadas FIRMS) · provider 6 (estado) ·
-  shared_preferences 2 (persistência) · fl_chart 0.69 (gráfico de risco) · intl 0.19 (datas) ·
+  shared_preferences 2 (persistência) · google_fonts (Bricolage Grotesque + JetBrains Mono) ·
+  CustomPaint (sparkline de atividade 24h + barra de severidade) · intl 0.19 (datas) ·
   flutter_lints + flutter_test (qualidade e testes).
 - Nota: "API NASA FIRMS: GET /api/area/csv/{MAP_KEY}/{SOURCE}/{BBOX}/{DAY_RANGE}; fontes
   VIIRS_NOAA20_NRT, VIIRS_SNPP_NRT, MODIS_NRT; bbox Brasil -74,-34,-34,6."
@@ -251,7 +261,7 @@ SLIDE 6 — DEMO E TESTES
 - Roteiro de demo (bullets):
   - Mapa com focos reais coloridos por risco (ou amostra como fallback).
   - Cadastro de região com GPS e raio em km → alerta quando há foco dentro do raio.
-  - Painel com indicadores (focos, risco alto, FRP total, regiões em alerta) e gráfico de pizza.
+  - Visão Geral com ledger "Balanço Orbital" (focos, risco alto, FRP total, regiões em alerta), barra de severidade e sparkline de atividade 24h (CustomPaint).
   - Fila da Defesa Civil priorizada por severidade; detalhe do foco em bottom sheet.
 - Qualidade: "Testes unitários em test/risk_test e test/geo_test (classificação de risco e Haversine);
   flutter_lints; arquitetura em camadas para manutenibilidade."

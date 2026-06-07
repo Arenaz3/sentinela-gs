@@ -24,8 +24,6 @@ dependencies:
   shared_preferences: ^2.3.2
   # Formatação de datas/números em pt-BR
   intl: ^0.19.0
-  # Gráficos do dashboard
-  fl_chart: ^0.69.0
   # Tipografia (Bricolage Grotesque + JetBrains Mono) — linguagem "instrumento"
   google_fonts: ^6.2.1
 

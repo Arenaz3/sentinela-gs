@@ -44,7 +44,7 @@ unidades de conservação, brigadas de incêndio, cidadãos em áreas de risco.
 | Tela | Função |
 |------|--------|
 | **Mapa** | Focos de calor em tempo real sobre mapa OpenStreetMap (tema escuro), coloridos por risco; raios das regiões monitoradas; toque no foco abre detalhes. Legenda de risco. |
-| **Painel (Dashboard)** | Indicadores: nº de focos, focos de risco alto, FRP total (MW), regiões em alerta; gráfico de pizza da distribuição por risco; chip indicando fonte do dado (ao vivo/amostra) e horário. |
+| **Visão Geral** | Indicadores em ledger "Balanço Orbital" (nº de focos, focos de risco alto, FRP total (MW), regiões em alerta); barra de severidade empilhada (alto/médio/baixo); sparkline de "Atividade · 24 horas" (FRP agregado por hora); chip indicando fonte do dado (ao vivo/amostra) e horário. Sem gráfico de pizza. |
 | **Regiões** | CRUD de regiões monitoradas (nome, coordenada, raio em km); usar localização atual (GPS); cada região mostra status (focos no raio, distância do mais próximo, risco). |
 | **Defesa Civil** | Lista de focos priorizada por severidade (risco + FRP); filtro por nível; banner de prioridade; toque abre detalhe. |
 | **Detalhe do foco** (bottom sheet) | Coordenadas, data/hora UTC, satélite/sensor, dia/noite, confiança (%), FRP (MW), brilho (K), badge de risco. |
@@ -114,12 +114,13 @@ próximo.
 ## 8. Tecnologias
 
 - **Flutter** (Dart) + **Material 3**, dark mode.
+- **google_fonts** — tipografia Bricolage Grotesque (títulos/números) + JetBrains Mono (rótulos/dados).
 - **flutter_map** 7 + **latlong2** — mapa com tiles OpenStreetMap (sem chave paga).
 - **geolocator** 13 — localização do usuário (RF08, RNF07).
 - **http** 1.2 — chamadas à API NASA FIRMS.
 - **provider** 6 — gerência de estado.
 - **shared_preferences** 2 — persistência local (regiões, MAP_KEY).
-- **fl_chart** 0.69 — gráfico de distribuição de risco.
+- **CustomPaint** — sparkline de atividade e barra de severidade.
 - **intl** 0.19 — formatação de datas.
 - **flutter_lints** + **flutter_test** — qualidade e testes.
 - **API NASA FIRMS** — `GET /api/area/csv/{MAP_KEY}/{SOURCE}/{BBOX}/{DAY_RANGE}` (fontes VIIRS_NOAA20_NRT, VIIRS_SNPP_NRT, MODIS_NRT; bbox Brasil `-74,-34,-34,6`).
@@ -147,12 +148,12 @@ Fluxo:
 sentinela-gs/
 ├── lib/
 │   ├── main.dart, app.dart
-│   ├── theme/app_theme.dart
+│   ├── theme/ (app_theme, app_type)
 │   ├── models/ (hotspot, monitored_region, region_alert, risk_level)
 │   ├── data/ (firms_api, sample_data, hotspot_repository, region_store)
 │   ├── state/ (settings_provider, hotspots_provider, regions_provider)
-│   ├── screens/ (home, map, dashboard, regions, defesa_civil, hotspot_detail_sheet)
-│   ├── widgets/ (risk_badge, stat_card)
+│   ├── screens/ (home, map, overview, regions, defesa_civil, hotspot_detail_sheet)
+│   ├── widgets/ (precision)
 │   └── utils/ (geo, risk)
 ├── assets/sample_hotspots.json
 ├── test/ (risk_test, geo_test)

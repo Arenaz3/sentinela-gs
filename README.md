@@ -17,7 +17,7 @@ O **Sentinela** preenche essa lacuna. Ele consome as detecções dos sensores **
 ## ✨ Funcionalidades
 
 - **🗺️ Mapa** — focos de calor em tempo real sobre mapa OpenStreetMap (tema escuro), coloridos por nível de risco; raios das regiões monitoradas e legenda; toque no foco abre os detalhes.
-- **📊 Painel (Dashboard)** — indicadores agregados (nº de focos, focos de risco alto, FRP total em MW, regiões em alerta), gráfico de pizza da distribuição por risco e chip indicando a fonte do dado (ao vivo/amostra) com horário.
+- **📊 Visão Geral** — indicadores agregados em ledger ("Balanço Orbital": nº de focos, focos de risco alto, FRP total em MW, regiões em alerta), barra de severidade empilhada (alto/médio/baixo), sparkline de "Atividade · 24 horas" (FRP agregado por hora) e chip indicando a fonte do dado (ao vivo/amostra) com horário.
 - **📍 Regiões** — CRUD de regiões monitoradas (nome, coordenada, raio em km), uso da localização atual via GPS e status por região (focos no raio, distância do mais próximo e risco agregado).
 - **🚨 Defesa Civil** — lista de focos priorizada por severidade (risco + FRP), filtro por nível e banner de prioridade.
 - **🔥 Detalhe do foco** — bottom sheet com coordenadas, data/hora UTC, satélite/sensor, dia/noite, confiança (%), FRP (MW), brilho (K) e badge de risco.
@@ -25,13 +25,13 @@ O **Sentinela** preenche essa lacuna. Ele consome as detecções dos sensores **
 
 ## 🖼️ Telas (mockups)
 
-| Mapa | Painel | Regiões |
-|------|--------|---------|
-| ![Mapa](docs/mockups/01-mapa.svg) | ![Painel](docs/mockups/02-painel.svg) | ![Regiões](docs/mockups/03-regioes.svg) |
+| Visão Geral | Mapa | Regiões |
+|-------------|------|---------|
+| ![Visão Geral](docs/mockups/01-visao.png) | ![Mapa](docs/mockups/02-mapa.png) | ![Regiões](docs/mockups/03-regioes.png) |
 
 | Defesa Civil | Detalhe do foco |
 |--------------|-----------------|
-| ![Defesa Civil](docs/mockups/04-defesa-civil.svg) | ![Detalhe do foco](docs/mockups/05-detalhe-foco.svg) |
+| ![Defesa Civil](docs/mockups/04-defesa-civil.png) | ![Detalhe do foco](docs/mockups/05-detalhe-foco.png) |
 
 ## 🏗️ Arquitetura
 
@@ -61,7 +61,7 @@ O `HotspotRepository` tenta primeiro a API da FIRMS; em qualquer falha (sem chav
 - **http** `^1.2.2` — chamadas à API NASA FIRMS.
 - **provider** `^6.1.2` — gerência de estado.
 - **shared_preferences** `^2.3.2` — persistência local (regiões e MAP_KEY).
-- **fl_chart** `^0.69.0` — gráfico de distribuição de risco.
+- **google_fonts** — tipografia da linguagem visual (Bricolage Grotesque + JetBrains Mono).
 - **intl** `^0.19.0` — formatação de datas/números em pt-BR.
 - **cupertino_icons** `^1.0.8` — ícones.
 - **flutter_lints** `^4.0.0` + **flutter_test** — qualidade de código e testes.
@@ -124,7 +124,8 @@ lib/
 ├── main.dart                       # bootstrap: carrega providers persistidos
 ├── app.dart                        # MaterialApp, tema e rota inicial
 ├── theme/
-│   └── app_theme.dart              # tema Material 3 (dark mode)
+│   ├── app_theme.dart              # tema Material 3 (dark mode)
+│   └── app_type.dart               # tipografia (Bricolage Grotesque + JetBrains Mono)
 ├── models/
 │   ├── hotspot.dart                # foco de calor normalizado
 │   ├── monitored_region.dart       # região monitorada (nome, coord, raio)
@@ -142,13 +143,12 @@ lib/
 ├── screens/
 │   ├── home_screen.dart            # navegação principal
 │   ├── map_screen.dart             # mapa de focos
-│   ├── dashboard_screen.dart       # painel de indicadores
+│   ├── overview_screen.dart        # visão geral (ledger, severidade, sparkline)
 │   ├── regions_screen.dart         # CRUD de regiões
 │   ├── defesa_civil_screen.dart    # lista priorizada
 │   └── hotspot_detail_sheet.dart   # detalhe do foco (bottom sheet)
 ├── widgets/
-│   ├── risk_badge.dart             # badge de risco
-│   └── stat_card.dart              # card de indicador
+│   └── precision.dart              # componentes da linguagem visual (CustomPaint: sparkline e barra de severidade)
 └── utils/
     ├── geo.dart                    # distância Haversine
     └── risk.dart                   # classificador de risco

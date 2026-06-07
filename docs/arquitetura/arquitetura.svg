@@ -44,10 +44,10 @@
   <text x="128" y="166" class="compTitle" text-anchor="middle">MapScreen</text>
   <text x="128" y="184" class="compSub" text-anchor="middle">focos no mapa OSM</text>
 
-  <!-- Dashboard -->
+  <!-- Overview -->
   <rect x="210" y="138" width="140" height="60" rx="8" fill="#21262D" stroke="#30363D" stroke-width="1.2"/>
-  <text x="280" y="166" class="compTitle" text-anchor="middle">DashboardScreen</text>
-  <text x="280" y="184" class="compSub" text-anchor="middle">indicadores + pizza</text>
+  <text x="280" y="166" class="compTitle" text-anchor="middle">OverviewScreen</text>
+  <text x="280" y="184" class="compSub" text-anchor="middle">ledger + sparkline</text>
 
   <!-- Regions -->
   <rect x="362" y="138" width="140" height="60" rx="8" fill="#21262D" stroke="#30363D" stroke-width="1.2"/>
