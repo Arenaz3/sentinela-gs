@@ -7,9 +7,10 @@ import '../models/region_alert.dart';
 import '../state/hotspots_provider.dart';
 import '../state/regions_provider.dart';
 import '../theme/app_theme.dart';
-import '../widgets/risk_badge.dart';
+import '../theme/app_type.dart';
+import '../widgets/precision.dart';
 
-/// Lista e gerência das regiões monitoradas, com o status de alerta de cada.
+/// Regiões monitoradas — linguagem Instrumento de Precisão.
 class RegionsScreen extends StatelessWidget {
   const RegionsScreen({super.key});
 
@@ -22,35 +23,41 @@ class RegionsScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: Colors.transparent,
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _openAddDialog(context),
-        backgroundColor: AppColors.orange,
+        onPressed: () => showDialog(context: context, builder: (_) => const _AddRegionDialog()),
+        backgroundColor: AppColors.ember,
         foregroundColor: AppColors.bg,
-        icon: const Icon(Icons.add_location_alt),
-        label: const Text('Região'),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+        icon: const Icon(Icons.add, size: 20),
+        label: Text('REGIÃO', style: AppType.eyebrow(color: AppColors.bg, size: 11)),
       ),
       body: alerts.isEmpty
-          ? const Center(
-              child: Text('Nenhuma região monitorada.\nToque em "Região".',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: AppColors.textMuted)),
+          ? Center(
+              child: Text('NENHUMA REGIÃO MONITORADA',
+                  style: AppType.eyebrow(color: AppColors.faint, size: 11)),
             )
-          : ListView.separated(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 90),
-              itemCount: alerts.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 12),
-              itemBuilder: (_, i) => _RegionCard(
-                alert: alerts[i],
-                onDelete: () =>
-                    context.read<RegionsProvider>().remove(alerts[i].region.id),
-              ),
+          : ListView(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 96),
+              children: [
+                Row(
+                  children: [
+                    Eyebrow('PERÍMETROS MONITORADOS', size: 10),
+                    const Spacer(),
+                    Text('${alerts.length}',
+                        style: AppType.mono(color: AppColors.faint, size: 10)),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                const Hairline(),
+                const SizedBox(height: 16),
+                for (final a in alerts) ...[
+                  _RegionCard(
+                    alert: a,
+                    onDelete: () => context.read<RegionsProvider>().remove(a.region.id),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+              ],
             ),
-    );
-  }
-
-  void _openAddDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (_) => const _AddRegionDialog(),
     );
   }
 }
@@ -63,66 +70,43 @@ class _RegionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = alert.region;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: alert.hasFire
-              ? alert.risk.color.withValues(alpha: 0.6)
-              : AppColors.border,
-        ),
-      ),
+    final fire = alert.hasFire;
+    final accent = fire ? alert.risk.color : AppColors.low;
+    return PrecisionCard(
+      accent: accent,
+      padding: const EdgeInsets.fromLTRB(16, 14, 10, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Expanded(
-                child: Text(
-                  r.name,
-                  style: const TextStyle(
-                    fontSize: 15.5,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
-                  ),
+              Eyebrow(fire ? 'EM ALERTA · ${alert.risk.label.toUpperCase()}' : 'ESTÁVEL',
+                  color: accent, dotColor: accent, size: 9.5),
+              const Spacer(),
+              InkWell(
+                onTap: onDelete,
+                child: const Padding(
+                  padding: EdgeInsets.all(4),
+                  child: Icon(Icons.close, size: 16, color: AppColors.faint),
                 ),
               ),
-              if (alert.hasFire) RiskBadge(alert.risk, compact: true),
-              IconButton(
-                onPressed: onDelete,
-                icon: const Icon(Icons.delete_outline,
-                    size: 20, color: AppColors.textMuted),
-                visualDensity: VisualDensity.compact,
-              ),
             ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            '${r.latitude.toStringAsFixed(3)}, ${r.longitude.toStringAsFixed(3)} · raio ${r.radiusKm.toStringAsFixed(0)} km',
-            style: const TextStyle(color: AppColors.textMuted, fontSize: 12.5),
           ),
           const SizedBox(height: 10),
-          Row(
-            children: [
-              Icon(
-                alert.hasFire ? Icons.warning_amber_rounded : Icons.check_circle,
-                size: 16,
-                color: alert.hasFire ? alert.risk.color : AppColors.green,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                alert.hasFire
-                    ? '${alert.hotspots.length} foco(s) · mais próximo a ${alert.nearestKm.toStringAsFixed(1)} km'
-                    : 'Sem focos no raio',
-                style: TextStyle(
-                  color: alert.hasFire ? alert.risk.color : AppColors.green,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
+          Text(r.name, style: AppType.display(size: 17, weight: FontWeight.w700)),
+          const SizedBox(height: 8),
+          Text(
+            '${r.latitude.toStringAsFixed(3)}, ${r.longitude.toStringAsFixed(3)}  ·  raio ${r.radiusKm.toStringAsFixed(0)} km',
+            style: AppType.mono(color: AppColors.muted, size: 10.5),
+          ),
+          const SizedBox(height: 12),
+          const Hairline(color: AppColors.hairlineSoft),
+          const SizedBox(height: 12),
+          Text(
+            fire
+                ? '${alert.hotspots.length} FOCO(S) NO RAIO · MAIS PRÓXIMO A ${alert.nearestKm.toStringAsFixed(1)} KM'
+                : 'SEM FOCOS NO RAIO',
+            style: AppType.mono(color: accent, size: 10, weight: FontWeight.w600, spacing: 0.8),
           ),
         ],
       ),
@@ -132,7 +116,6 @@ class _RegionCard extends StatelessWidget {
 
 class _AddRegionDialog extends StatefulWidget {
   const _AddRegionDialog();
-
   @override
   State<_AddRegionDialog> createState() => _AddRegionDialogState();
 }
@@ -156,12 +139,9 @@ class _AddRegionDialogState extends State<_AddRegionDialog> {
     setState(() => _locating = true);
     try {
       var perm = await Geolocator.checkPermission();
-      if (perm == LocationPermission.denied) {
-        perm = await Geolocator.requestPermission();
-      }
-      if (perm == LocationPermission.denied ||
-          perm == LocationPermission.deniedForever) {
-        throw Exception('Permissão de localização negada');
+      if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
+      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
+        throw Exception('Permissão negada');
       }
       final pos = await Geolocator.getCurrentPosition();
       _lat.text = pos.latitude.toStringAsFixed(4);
@@ -201,14 +181,19 @@ class _AddRegionDialogState extends State<_AddRegionDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       backgroundColor: AppColors.surface,
-      title: const Text('Nova região monitorada'),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(6),
+        side: const BorderSide(color: AppColors.hairline),
+      ),
+      title: Text('NOVA REGIÃO', style: AppType.eyebrow(color: AppColors.text, size: 12)),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: _name,
-              decoration: const InputDecoration(labelText: 'Nome (ex.: Fazenda, cidade)'),
+              style: AppType.body(color: AppColors.text, size: 13),
+              decoration: const InputDecoration(labelText: 'Nome (fazenda, cidade…)'),
             ),
             const SizedBox(height: 12),
             Row(
@@ -217,6 +202,7 @@ class _AddRegionDialogState extends State<_AddRegionDialog> {
                   child: TextField(
                     controller: _lat,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+                    style: AppType.mono(color: AppColors.text, size: 12),
                     decoration: const InputDecoration(labelText: 'Latitude'),
                   ),
                 ),
@@ -225,38 +211,38 @@ class _AddRegionDialogState extends State<_AddRegionDialog> {
                   child: TextField(
                     controller: _lon,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+                    style: AppType.mono(color: AppColors.text, size: 12),
                     decoration: const InputDecoration(labelText: 'Longitude'),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 6),
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
                 onPressed: _locating ? null : _useMyLocation,
                 icon: _locating
-                    ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.my_location, size: 18),
-                label: const Text('Usar minha localização'),
+                    ? const SizedBox(width: 13, height: 13, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.my_location, size: 16, color: AppColors.blue),
+                label: Text('USAR MINHA LOCALIZAÇÃO',
+                    style: AppType.eyebrow(color: AppColors.blue, size: 9.5)),
               ),
             ),
-            const SizedBox(height: 6),
             Row(
               children: [
-                const Text('Raio', style: TextStyle(color: AppColors.textMuted)),
+                Text('RAIO', style: AppType.eyebrow(color: AppColors.muted, size: 9.5)),
                 Expanded(
                   child: Slider(
                     value: _radius,
                     min: 10,
                     max: 200,
                     divisions: 19,
-                    label: '${_radius.toStringAsFixed(0)} km',
+                    activeColor: AppColors.ember,
                     onChanged: (v) => setState(() => _radius = v),
                   ),
                 ),
-                Text('${_radius.toStringAsFixed(0)} km',
-                    style: const TextStyle(color: AppColors.textPrimary)),
+                Text('${_radius.toStringAsFixed(0)} KM',
+                    style: AppType.mono(color: AppColors.text, size: 11)),
               ],
             ),
           ],
@@ -265,9 +251,17 @@ class _AddRegionDialogState extends State<_AddRegionDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancelar'),
+          child: Text('CANCELAR', style: AppType.eyebrow(color: AppColors.muted, size: 11)),
         ),
-        FilledButton(onPressed: _save, child: const Text('Salvar')),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.ember,
+            foregroundColor: AppColors.bg,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+          ),
+          onPressed: _save,
+          child: Text('SALVAR', style: AppType.eyebrow(color: AppColors.bg, size: 11)),
+        ),
       ],
     );
   }

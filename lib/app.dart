@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 
 import 'screens/home_screen.dart';
-import 'state/settings_provider.dart';
 import 'theme/app_theme.dart';
 
 class SentinelaApp extends StatelessWidget {
@@ -10,13 +8,12 @@ class SentinelaApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final themeMode = context.watch<SettingsProvider>().themeMode;
     return MaterialApp(
       title: 'Sentinela',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
+      theme: AppTheme.dark,
       darkTheme: AppTheme.dark,
-      themeMode: themeMode,
+      themeMode: ThemeMode.dark,
       home: const HomeScreen(),
     );
   }

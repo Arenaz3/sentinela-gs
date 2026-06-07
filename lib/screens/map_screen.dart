@@ -7,10 +7,11 @@ import '../models/risk_level.dart';
 import '../state/hotspots_provider.dart';
 import '../state/regions_provider.dart';
 import '../theme/app_theme.dart';
+import '../theme/app_type.dart';
+import '../widgets/precision.dart';
 import 'hotspot_detail_sheet.dart';
 
-/// Mapa interativo com os focos de calor (coloridos por risco) e os raios
-/// das regiões monitoradas. Tiles do OpenStreetMap.
+/// Mapa interativo com focos (coloridos por risco) e raios das regiões.
 class MapScreen extends StatelessWidget {
   const MapScreen({super.key});
 
@@ -18,10 +19,9 @@ class MapScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hotspots = context.watch<HotspotsProvider>().hotspots;
+    final hp = context.watch<HotspotsProvider>();
     final regions = context.watch<RegionsProvider>().regions;
-
-    // Limita a quantidade de marcadores renderizados por desempenho.
+    final hotspots = hp.hotspots;
     final shown = hotspots.length > 600 ? hotspots.sublist(0, 600) : hotspots;
 
     return Stack(
@@ -46,9 +46,9 @@ class MapScreen extends StatelessWidget {
                     point: LatLng(r.latitude, r.longitude),
                     radius: r.radiusKm * 1000,
                     useRadiusInMeter: true,
-                    color: AppColors.blue.withValues(alpha: 0.10),
-                    borderColor: AppColors.blue.withValues(alpha: 0.7),
-                    borderStrokeWidth: 1.5,
+                    color: AppColors.blue.withValues(alpha: 0.07),
+                    borderColor: AppColors.blue.withValues(alpha: 0.6),
+                    borderStrokeWidth: 1,
                   ),
               ],
             ),
@@ -68,32 +68,20 @@ class MapScreen extends StatelessWidget {
             ),
           ],
         ),
-        const Positioned(
-          left: 12,
-          bottom: 10,
-          child: _Attribution(),
-        ),
-        const Positioned(
-          right: 12,
-          top: 12,
-          child: _Legend(),
-        ),
+        Positioned(left: 16, top: 14, child: _HudChip(live: hp.isLive)),
+        const Positioned(right: 16, top: 14, child: _Legend()),
+        const Positioned(left: 16, bottom: 12, child: _Attribution()),
       ],
     );
   }
 
-  /// Escurece os tiles do OSM para combinar com o dark mode.
-  static Widget _darkTileBuilder(
-    BuildContext context,
-    Widget tile,
-    TileImage image,
-  ) {
+  static Widget _darkTileBuilder(BuildContext context, Widget tile, TileImage image) {
     return ColorFiltered(
       colorFilter: const ColorFilter.matrix(<double>[
-        -0.6, 0, 0, 0, 200, //
-        0, -0.6, 0, 0, 200, //
-        0, 0, -0.6, 0, 200, //
-        0, 0, 0, 1, 0, //
+        -0.62, 0, 0, 0, 190,
+        0, -0.62, 0, 0, 190,
+        0, 0, -0.62, 0, 190,
+        0, 0, 0, 1, 0,
       ]),
       child: tile,
     );
@@ -103,16 +91,40 @@ class MapScreen extends StatelessWidget {
 class _Dot extends StatelessWidget {
   const _Dot({required this.color});
   final Color color;
-
   @override
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
         color: color,
         shape: BoxShape.circle,
-        border: Border.all(color: Colors.white.withValues(alpha: 0.85), width: 1.5),
-        boxShadow: [
-          BoxShadow(color: color.withValues(alpha: 0.6), blurRadius: 6, spreadRadius: 1),
+        border: Border.all(color: AppColors.bg, width: 1.4),
+        boxShadow: [BoxShadow(color: color.withValues(alpha: 0.7), blurRadius: 7, spreadRadius: 1)],
+      ),
+    );
+  }
+}
+
+class _HudChip extends StatelessWidget {
+  const _HudChip({required this.live});
+  final bool live;
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      decoration: BoxDecoration(
+        color: AppColors.bg.withValues(alpha: 0.82),
+        border: Border.all(color: AppColors.hairline),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Eyebrow(live ? 'SCAN AO VIVO' : 'SCAN · AMOSTRA',
+              color: live ? AppColors.blue : AppColors.ember,
+              dotColor: live ? AppColors.blue : AppColors.ember,
+              size: 9.5),
+          const SizedBox(height: 4),
+          Text('MODIS · VIIRS', style: AppType.mono(color: AppColors.muted, size: 9)),
         ],
       ),
     );
@@ -121,50 +133,35 @@ class _Dot extends StatelessWidget {
 
 class _Legend extends StatelessWidget {
   const _Legend();
-
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
       decoration: BoxDecoration(
-        color: AppColors.surface.withValues(alpha: 0.92),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
+        color: AppColors.bg.withValues(alpha: 0.82),
+        border: Border.all(color: AppColors.hairline),
+        borderRadius: BorderRadius.circular(4),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text(
-            'Risco',
-            style: TextStyle(
-              color: AppColors.textMuted,
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 6),
-          for (final r in RiskLevel.values) _legendRow(r),
+          const Eyebrow('RISCO', size: 9),
+          const SizedBox(height: 7),
+          for (final r in RiskLevel.values) _row(r),
         ],
       ),
     );
   }
 
-  Widget _legendRow(RiskLevel r) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 2),
+  Widget _row(RiskLevel r) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2.5),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 10,
-              height: 10,
-              decoration: BoxDecoration(color: r.color, shape: BoxShape.circle),
-            ),
-            const SizedBox(width: 6),
-            Text(
-              r.label,
-              style: const TextStyle(color: AppColors.textPrimary, fontSize: 12),
-            ),
+            Container(width: 8, height: 8, color: r.color),
+            const SizedBox(width: 8),
+            Text(r.label.toUpperCase(), style: AppType.mono(color: AppColors.text, size: 10)),
           ],
         ),
       );
@@ -172,19 +169,16 @@ class _Legend extends StatelessWidget {
 
 class _Attribution extends StatelessWidget {
   const _Attribution();
-
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: AppColors.bg.withValues(alpha: 0.7),
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(3),
       ),
-      child: const Text(
-        '© OpenStreetMap · Focos: NASA FIRMS',
-        style: TextStyle(color: AppColors.textMuted, fontSize: 10),
-      ),
+      child: Text('© OPENSTREETMAP · FOCOS: NASA FIRMS',
+          style: AppType.mono(color: AppColors.faint, size: 8.5, spacing: 0.5)),
     );
   }
 }

@@ -1,94 +1,95 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
-/// Paleta e temas do Sentinela.
+/// Paleta e tema do Sentinela — linguagem "Instrumento de Precisão".
 ///
-/// Dark mode é o padrão (operação noturna / centros de monitoramento).
-/// Cores de destaque seguem a severidade dos focos de calor.
+/// Base carvão quase-preta, um único acento de brasa (âmbar) e azul-frio
+/// reservado para "ao vivo"/dado. Tipografia: Bricolage Grotesque (display)
+/// + JetBrains Mono (rótulos e dados, com numerais tabulares).
 class AppColors {
   AppColors._();
 
-  // Marca / destaques
-  static const Color orange = Color(0xFFF0883E); // alerta / fogo
-  static const Color blue = Color(0xFF58A6FF); // dados / satélite
-  static const Color red = Color(0xFFF85149); // risco alto
-  static const Color green = Color(0xFF3FB950); // estável / sem risco
+  static const Color bg = Color(0xFF06080C); // base quase-preta
+  static const Color surface = Color(0xFF0E1217);
+  static const Color surfaceAlt = Color(0xFF141922);
+  static const Color hairline = Color(0xFF222A33); // divisórias 1px
+  static const Color hairlineSoft = Color(0xFF1A1F27);
 
-  // Superfícies (dark)
-  static const Color bg = Color(0xFF0D1117);
-  static const Color surface = Color(0xFF161B22);
-  static const Color surfaceAlt = Color(0xFF21262D);
-  static const Color border = Color(0xFF30363D);
-  static const Color textPrimary = Color(0xFFE6EDF3);
-  static const Color textMuted = Color(0xFF8B949E);
+  static const Color text = Color(0xFFECEFF3);
+  static const Color muted = Color(0xFF7D8794);
+  static const Color faint = Color(0xFF4C555F);
+
+  static const Color ember = Color(0xFFF0883E); // acento / brasa
+  static const Color blue = Color(0xFF58A6FF); // ao vivo / dado
+
+  // Risco
+  static const Color high = Color(0xFFF85149);
+  static const Color medium = Color(0xFFF0883E);
+  static const Color low = Color(0xFF3FB950);
+
+  // Aliases de compatibilidade (telas legadas)
+  static const Color orange = ember;
+  static const Color red = high;
+  static const Color green = low;
+  static const Color border = hairline;
+  static const Color textPrimary = text;
+  static const Color textMuted = muted;
 }
 
 class AppTheme {
   AppTheme._();
 
   static ThemeData get dark {
-    const scheme = ColorScheme.dark(
-      primary: AppColors.orange,
-      secondary: AppColors.blue,
-      error: AppColors.red,
-      surface: AppColors.surface,
-      onPrimary: Color(0xFF0D1117),
-      onSurface: AppColors.textPrimary,
+    final base = ThemeData(
+      brightness: Brightness.dark,
+      useMaterial3: true,
+      colorScheme: const ColorScheme.dark(
+        primary: AppColors.ember,
+        secondary: AppColors.blue,
+        error: AppColors.high,
+        surface: AppColors.surface,
+        onPrimary: AppColors.bg,
+        onSurface: AppColors.text,
+      ),
+      scaffoldBackgroundColor: AppColors.bg,
     );
 
-    return ThemeData(
-      useMaterial3: true,
-      brightness: Brightness.dark,
-      colorScheme: scheme,
-      scaffoldBackgroundColor: AppColors.bg,
-      fontFamily: 'Roboto',
+    return base.copyWith(
+      textTheme: GoogleFonts.bricolageGrotesqueTextTheme(base.textTheme)
+          .apply(bodyColor: AppColors.text, displayColor: AppColors.text),
       appBarTheme: const AppBarTheme(
         backgroundColor: AppColors.bg,
-        foregroundColor: AppColors.textPrimary,
+        foregroundColor: AppColors.text,
         elevation: 0,
         centerTitle: false,
       ),
-      cardTheme: CardThemeData(
-        color: AppColors.surface,
-        elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: AppColors.border),
-        ),
+      dividerColor: AppColors.hairline,
+      dividerTheme: const DividerThemeData(
+        color: AppColors.hairline,
+        thickness: 1,
+        space: 1,
       ),
-      navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: AppColors.surface,
-        indicatorColor: AppColors.orange.withValues(alpha: 0.18),
-        labelTextStyle: WidgetStateProperty.all(
-          const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
-        ),
-      ),
+      iconTheme: const IconThemeData(color: AppColors.text),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.surfaceAlt,
+        labelStyle: GoogleFonts.jetBrainsMono(
+          color: AppColors.muted,
+          fontSize: 12,
+        ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.border),
+          borderRadius: BorderRadius.circular(6),
+          borderSide: const BorderSide(color: AppColors.hairline),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.border),
+          borderRadius: BorderRadius.circular(6),
+          borderSide: const BorderSide(color: AppColors.hairline),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(6),
+          borderSide: const BorderSide(color: AppColors.ember),
         ),
       ),
-      dividerColor: AppColors.border,
-    );
-  }
-
-  static ThemeData get light {
-    const scheme = ColorScheme.light(
-      primary: AppColors.orange,
-      secondary: Color(0xFF1F6FEB),
-      error: AppColors.red,
-    );
-    return ThemeData(
-      useMaterial3: true,
-      brightness: Brightness.light,
-      colorScheme: scheme,
-      fontFamily: 'Roboto',
     );
   }
 }

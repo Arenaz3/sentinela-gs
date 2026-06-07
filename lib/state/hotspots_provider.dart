@@ -32,6 +32,30 @@ class HotspotsProvider extends ChangeNotifier {
   double get totalFrp =>
       _hotspots.fold(0.0, (sum, h) => sum + h.frp);
 
+  /// FRP máximo (foco mais intenso) — MW.
+  double get maxFrp =>
+      _hotspots.isEmpty ? 0 : _hotspots.map((h) => h.frp).reduce((a, b) => a > b ? a : b);
+
+  /// FRP somado por hora do dia (UTC) — 24 baldes — para a sparkline de
+  /// atividade nas últimas 24h.
+  List<double> hourlyFrp() {
+    final buckets = List<double>.filled(24, 0);
+    for (final h in _hotspots) {
+      buckets[h.acquiredAt.hour] += h.frp;
+    }
+    return buckets;
+  }
+
+  /// Hora (UTC) de maior atividade radiativa.
+  int peakHour() {
+    final b = hourlyFrp();
+    var idx = 0;
+    for (var i = 1; i < b.length; i++) {
+      if (b[i] > b[idx]) idx = i;
+    }
+    return idx;
+  }
+
   /// Focos ordenados por severidade (maior FRP primeiro) — apoio à
   /// priorização da Defesa Civil.
   List<Hotspot> get bySeverity {
