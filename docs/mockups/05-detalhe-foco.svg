@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="740" viewBox="0 0 360 740" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <clipPath id="phone"><rect x="6" y="6" width="348" height="728" rx="36"/></clipPath>
+    <clipPath id="mapClip"><rect x="6" y="104" width="348" height="566"/></clipPath>
+    <radialGradient id="glowRed" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#F85149" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#F85149" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowOrange" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#F0883E" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#F0883E" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="sheet" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="-6" stdDeviation="12" flood-color="#000000" flood-opacity="0.6"/>
+    </filter>
+  </defs>
+
+  <rect x="2" y="2" width="356" height="736" rx="40" fill="#000000"/>
+  <rect x="6" y="6" width="348" height="728" rx="36" fill="#0D1117"/>
+
+  <g clip-path="url(#phone)">
+    <!-- Status bar -->
+    <g fill="#E6EDF3">
+      <text x="26" y="40" font-size="13" font-weight="600">21:47</text>
+      <rect x="296" y="30" width="3" height="6" rx="1"/>
+      <rect x="301" y="27" width="3" height="9" rx="1"/>
+      <rect x="306" y="24" width="3" height="12" rx="1"/>
+      <rect x="311" y="21" width="3" height="15" rx="1"/>
+      <path d="M320 28 a8 8 0 0 1 12 0 l-1.6 1.7 a5.7 5.7 0 0 0 -8.8 0 z"/>
+      <rect x="334" y="24" width="18" height="10" rx="2.5" fill="none" stroke="#E6EDF3" stroke-width="1.2"/>
+      <rect x="353" y="27" width="2" height="4" rx="1"/>
+      <rect x="336" y="26" width="12" height="6" rx="1.2"/>
+    </g>
+
+    <!-- AppBar -->
+    <rect x="6" y="52" width="348" height="52" fill="#161B22"/>
+    <g transform="translate(26,68)" stroke="#58A6FF" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="7" y="7" width="6" height="6" rx="1" transform="rotate(45 10 10)"/>
+      <path d="M1.5 7 L7 1.5 M13 13 L18.5 18.5"/>
+      <path d="M2.5 13.5 a5 5 0 0 0 4 4"/>
+      <path d="M1 16 a8 8 0 0 0 7 7"/>
+    </g>
+    <text x="52" y="84" fill="#E6EDF3" font-size="16" font-weight="600">Sentinela</text>
+    <text x="120" y="84" fill="#8B949E" font-size="16" font-weight="500">· Mapa</text>
+
+    <!-- Dimmed map background -->
+    <g clip-path="url(#mapClip)">
+      <rect x="6" y="104" width="348" height="566" fill="#0A0E14"/>
+      <g fill="#161B22" opacity="0.9">
+        <path d="M40 150 C110 120 200 140 250 110 C320 130 350 200 320 270 C300 340 340 420 300 480 C250 560 160 600 90 560 C20 520 30 430 60 360 C20 300 10 200 40 150 Z"/>
+      </g>
+      <g stroke="#1C2A3A" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.7">
+        <path d="M70 200 C140 250 180 300 260 320 C300 330 330 360 345 400"/>
+      </g>
+      <!-- hotspots -->
+      <g><circle cx="190" cy="250" r="16" fill="url(#glowRed)"/><circle cx="190" cy="250" r="6" fill="#F85149" stroke="#0D1117" stroke-width="1.4"/><circle cx="190" cy="250" r="11" fill="none" stroke="#F85149" stroke-width="1.6"/></g>
+      <g><circle cx="245" cy="300" r="13" fill="url(#glowOrange)"/><circle cx="245" cy="300" r="4.5" fill="#F0883E"/></g>
+      <g><circle cx="120" cy="320" r="13" fill="url(#glowOrange)"/><circle cx="120" cy="320" r="4.5" fill="#F0883E"/></g>
+      <circle cx="290" cy="200" r="4" fill="#3FB950"/>
+      <circle cx="150" cy="180" r="4" fill="#3FB950"/>
+      <!-- selected pin callout -->
+      <line x1="190" y1="250" x2="190" y2="190" stroke="#F85149" stroke-width="1.5" stroke-dasharray="3 3" opacity="0.6"/>
+
+      <!-- Scrim over map -->
+      <rect x="6" y="104" width="348" height="566" fill="#0D1117" fill-opacity="0.6"/>
+    </g>
+
+    <!-- Bottom sheet -->
+    <g filter="url(#sheet)">
+      <path d="M6 360 Q6 336 30 336 L330 336 Q354 336 354 360 L354 734 L6 734 Z" fill="#161B22"/>
+    </g>
+    <!-- grabber -->
+    <rect x="164" y="350" width="32" height="4" rx="2" fill="#30363D"/>
+
+    <!-- header -->
+    <g transform="translate(28,372)">
+      <!-- fire icon -->
+      <g transform="translate(0,0)">
+        <path d="M11 1 C13 6 18 8 16 15 C15 20 11 22 9 22 C5 22 2 19 2 14 C2 10 5 9 6 6 C8 9 9 6 9 4 C10 5 10 3 11 1 Z" fill="#F0883E"/>
+        <path d="M10 9 C12 12 13 13 12 16 C11.5 18.5 10 19.5 9 19.5 C7 19.5 6 18 6 16 C6 14 8 13 8.5 11 C9 12.5 9.5 11 10 9 Z" fill="#F85149"/>
+      </g>
+      <text x="30" y="11" fill="#E6EDF3" font-size="18" font-weight="700">Foco de calor</text>
+      <text x="30" y="30" fill="#8B949E" font-size="11">-16.3142, -56.7089</text>
+    </g>
+    <!-- risk badge -->
+    <g transform="translate(266,376)">
+      <rect x="0" y="0" width="60" height="26" rx="13" fill="#F85149" fill-opacity="0.16" stroke="#F85149" stroke-width="1.2"/>
+      <circle cx="15" cy="13" r="4.5" fill="#F85149"/>
+      <text x="25" y="17" fill="#F85149" font-size="12" font-weight="700">Alto</text>
+    </g>
+    <!-- close -->
+    <g transform="translate(322,360)" stroke="#8B949E" stroke-width="1.6" stroke-linecap="round">
+      <line x1="0" y1="0" x2="10" y2="10"/>
+      <line x1="10" y1="0" x2="0" y2="10"/>
+    </g>
+
+    <line x1="28" y1="420" x2="332" y2="420" stroke="#30363D" stroke-width="1"/>
+
+    <!-- detail rows -->
+    <g font-size="12.5">
+      <!-- Coordenadas -->
+      <text x="28" y="450" fill="#8B949E">Coordenadas</text>
+      <text x="332" y="450" fill="#E6EDF3" font-weight="600" text-anchor="end">-16.3142, -56.7089</text>
+      <line x1="28" y1="466" x2="332" y2="466" stroke="#21262D" stroke-width="1"/>
+
+      <!-- Deteccao -->
+      <text x="28" y="490" fill="#8B949E">Detecção (UTC)</text>
+      <text x="332" y="490" fill="#E6EDF3" font-weight="600" text-anchor="end">07/06/2026 · 21:18</text>
+      <line x1="28" y1="506" x2="332" y2="506" stroke="#21262D" stroke-width="1"/>
+
+      <!-- Satelite -->
+      <text x="28" y="530" fill="#8B949E">Satélite / sensor</text>
+      <text x="332" y="530" fill="#58A6FF" font-weight="600" text-anchor="end">NOAA-20 · VIIRS</text>
+      <line x1="28" y1="546" x2="332" y2="546" stroke="#21262D" stroke-width="1"/>
+
+      <!-- Periodo -->
+      <text x="28" y="570" fill="#8B949E">Período</text>
+      <text x="332" y="570" fill="#E6EDF3" font-weight="600" text-anchor="end">Noite</text>
+      <line x1="28" y1="586" x2="332" y2="586" stroke="#21262D" stroke-width="1"/>
+
+      <!-- Confianca -->
+      <text x="28" y="610" fill="#8B949E">Confiança</text>
+      <text x="332" y="610" fill="#3FB950" font-weight="600" text-anchor="end">90%</text>
+      <line x1="28" y1="626" x2="332" y2="626" stroke="#21262D" stroke-width="1"/>
+
+      <!-- FRP -->
+      <text x="28" y="650" fill="#8B949E">FRP (energia radiativa)</text>
+      <text x="332" y="650" fill="#F0883E" font-weight="700" text-anchor="end">92.4 MW</text>
+      <line x1="28" y1="666" x2="332" y2="666" stroke="#21262D" stroke-width="1"/>
+
+      <!-- Brilho -->
+      <text x="28" y="690" fill="#8B949E">Brilho</text>
+      <text x="332" y="690" fill="#E6EDF3" font-weight="600" text-anchor="end">348.2 K</text>
+    </g>
+
+    <!-- confidence mini-bar -->
+    <rect x="28" y="616" width="120" height="4" rx="2" fill="#21262D"/>
+    <rect x="28" y="616" width="108" height="4" rx="2" fill="#3FB950"/>
+  </g>
+</svg>

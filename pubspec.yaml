@@ -1,0 +1,38 @@
+name: sentinela
+description: "Sentinela — Monitoramento orbital de queimadas em tempo real com dados de satélite da NASA FIRMS."
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.6.0 <4.0.0"
+  flutter: ">=3.27.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  # Mapa interativo (tiles OpenStreetMap, sem chave paga)
+  flutter_map: ^7.0.2
+  latlong2: ^0.9.1
+  # Geolocalização do usuário (com consentimento)
+  geolocator: ^13.0.1
+  # Requisições HTTP à API NASA FIRMS
+  http: ^1.2.2
+  # Gerência de estado
+  provider: ^6.1.2
+  # Persistência local das regiões monitoradas + MAP_KEY
+  shared_preferences: ^2.3.2
+  # Formatação de datas/números em pt-BR
+  intl: ^0.19.0
+  # Gráficos do dashboard
+  fl_chart: ^0.69.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/sample_hotspots.json

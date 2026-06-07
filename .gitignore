@@ -1,0 +1,28 @@
+# Flutter / Dart
+.dart_tool/
+.packages
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+pubspec.lock
+.pub-cache/
+.pub/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+*.iws
+
+# Plataformas geradas por `flutter create .`
+/android/
+/ios/
+/linux/
+/macos/
+/windows/
+/web/
+
+# Misc
+*.log
+.DS_Store
+coverage/

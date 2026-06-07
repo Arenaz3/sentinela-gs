@@ -1,0 +1,322 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  id="Definitions_Sentinela"
+                  targetNamespace="http://sentinela.gs/bpmn"
+                  exporter="Sentinela GS — Grupo 46 (3SIOA)" exporterVersion="1.0">
+
+  <!-- =================================================================== -->
+  <!-- Sentinela — Processo: Monitorar região e emitir alerta de queimada  -->
+  <!-- Coerente com SPEC §9. 4 raias, 3 gateways exclusivos.               -->
+  <!-- =================================================================== -->
+
+  <bpmn:collaboration id="Collaboration_Sentinela">
+    <bpmn:participant id="Participant_Sentinela" name="Monitorar região e emitir alerta de queimada" processRef="Process_Sentinela"/>
+  </bpmn:collaboration>
+
+  <bpmn:process id="Process_Sentinela" name="Monitorar região e emitir alerta de queimada" isExecutable="false">
+
+    <!-- ============================ LANES ============================ -->
+    <bpmn:laneSet id="LaneSet_Sentinela">
+      <bpmn:lane id="Lane_Usuario" name="Usuário / Cidadão">
+        <bpmn:flowNodeRef>StartEvent_1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_CadastrarRegiao</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_App" name="App Sentinela">
+        <bpmn:flowNodeRef>Task_RequisitarFocos</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_DadoRecebido</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_UsarAmostra</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ClassificarRisco</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_FocoNoRaio</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_AguardarCiclo</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_EmitirAlerta</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_SeveridadeAlta</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_RegistrarPainel</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_EncaminharFoco</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Firms" name="NASA FIRMS (satélites)">
+        <bpmn:flowNodeRef>Task_DetectarFocos</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_DefesaCivil" name="Defesa Civil">
+        <bpmn:flowNodeRef>Task_AvaliarDespachar</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndEvent_1</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+
+    <!-- =========================== NODES ============================ -->
+    <bpmn:startEvent id="StartEvent_1" name="Início">
+      <bpmn:outgoing>Flow_Start_Cadastrar</bpmn:outgoing>
+    </bpmn:startEvent>
+
+    <bpmn:task id="Task_CadastrarRegiao" name="Cadastrar região de interesse (nome, coordenada, raio)">
+      <bpmn:incoming>Flow_Start_Cadastrar</bpmn:incoming>
+      <bpmn:outgoing>Flow_Cadastrar_Requisitar</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:task id="Task_RequisitarFocos" name="Requisitar focos de calor à NASA FIRMS (período selecionado)">
+      <bpmn:incoming>Flow_Cadastrar_Requisitar</bpmn:incoming>
+      <bpmn:incoming>Flow_Aguardar_Requisitar</bpmn:incoming>
+      <bpmn:outgoing>Flow_Requisitar_Detectar</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:task id="Task_DetectarFocos" name="Detectar focos (MODIS/VIIRS) e retornar dados (CSV)">
+      <bpmn:incoming>Flow_Requisitar_Detectar</bpmn:incoming>
+      <bpmn:outgoing>Flow_Detectar_GwDado</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:exclusiveGateway id="Gateway_DadoRecebido" name="Dado recebido com sucesso?">
+      <bpmn:incoming>Flow_Detectar_GwDado</bpmn:incoming>
+      <bpmn:outgoing>Flow_GwDado_Sim</bpmn:outgoing>
+      <bpmn:outgoing>Flow_GwDado_Nao</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:task id="Task_UsarAmostra" name="Usar dataset de amostra (fallback offline)">
+      <bpmn:incoming>Flow_GwDado_Nao</bpmn:incoming>
+      <bpmn:outgoing>Flow_Amostra_Classificar</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:task id="Task_ClassificarRisco" name="Normalizar e classificar o risco de cada foco">
+      <bpmn:incoming>Flow_GwDado_Sim</bpmn:incoming>
+      <bpmn:incoming>Flow_Amostra_Classificar</bpmn:incoming>
+      <bpmn:outgoing>Flow_Classificar_GwRaio</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:exclusiveGateway id="Gateway_FocoNoRaio" name="Foco dentro do raio de alguma região?">
+      <bpmn:incoming>Flow_Classificar_GwRaio</bpmn:incoming>
+      <bpmn:outgoing>Flow_GwRaio_Sim</bpmn:outgoing>
+      <bpmn:outgoing>Flow_GwRaio_Nao</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:task id="Task_AguardarCiclo" name="Aguardar próximo ciclo de atualização">
+      <bpmn:incoming>Flow_GwRaio_Nao</bpmn:incoming>
+      <bpmn:outgoing>Flow_Aguardar_Requisitar</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:task id="Task_EmitirAlerta" name="Emitir alerta ao usuário e calcular severidade da região">
+      <bpmn:incoming>Flow_GwRaio_Sim</bpmn:incoming>
+      <bpmn:outgoing>Flow_Emitir_GwSeveridade</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:exclusiveGateway id="Gateway_SeveridadeAlta" name="Severidade = alta?">
+      <bpmn:incoming>Flow_Emitir_GwSeveridade</bpmn:incoming>
+      <bpmn:outgoing>Flow_GwSeveridade_Sim</bpmn:outgoing>
+      <bpmn:outgoing>Flow_GwSeveridade_Nao</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:task id="Task_RegistrarPainel" name="Registrar no painel (dashboard agregado)">
+      <bpmn:incoming>Flow_GwSeveridade_Nao</bpmn:incoming>
+      <bpmn:outgoing>Flow_Painel_End</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:task id="Task_EncaminharFoco" name="Encaminhar foco priorizado ao painel da Defesa Civil">
+      <bpmn:incoming>Flow_GwSeveridade_Sim</bpmn:incoming>
+      <bpmn:outgoing>Flow_Encaminhar_Avaliar</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:task id="Task_AvaliarDespachar" name="Avaliar a prioridade e despachar equipe / acionar resposta">
+      <bpmn:incoming>Flow_Encaminhar_Avaliar</bpmn:incoming>
+      <bpmn:outgoing>Flow_Avaliar_End</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:endEvent id="EndEvent_1" name="Fim">
+      <bpmn:incoming>Flow_Avaliar_End</bpmn:incoming>
+      <bpmn:incoming>Flow_Painel_End</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <!-- ======================= SEQUENCE FLOWS ======================= -->
+    <bpmn:sequenceFlow id="Flow_Start_Cadastrar" sourceRef="StartEvent_1" targetRef="Task_CadastrarRegiao"/>
+    <bpmn:sequenceFlow id="Flow_Cadastrar_Requisitar" sourceRef="Task_CadastrarRegiao" targetRef="Task_RequisitarFocos"/>
+    <bpmn:sequenceFlow id="Flow_Requisitar_Detectar" sourceRef="Task_RequisitarFocos" targetRef="Task_DetectarFocos"/>
+    <bpmn:sequenceFlow id="Flow_Detectar_GwDado" sourceRef="Task_DetectarFocos" targetRef="Gateway_DadoRecebido"/>
+    <bpmn:sequenceFlow id="Flow_GwDado_Sim" name="Sim" sourceRef="Gateway_DadoRecebido" targetRef="Task_ClassificarRisco"/>
+    <bpmn:sequenceFlow id="Flow_GwDado_Nao" name="Não" sourceRef="Gateway_DadoRecebido" targetRef="Task_UsarAmostra"/>
+    <bpmn:sequenceFlow id="Flow_Amostra_Classificar" sourceRef="Task_UsarAmostra" targetRef="Task_ClassificarRisco"/>
+    <bpmn:sequenceFlow id="Flow_Classificar_GwRaio" sourceRef="Task_ClassificarRisco" targetRef="Gateway_FocoNoRaio"/>
+    <bpmn:sequenceFlow id="Flow_GwRaio_Sim" name="Sim" sourceRef="Gateway_FocoNoRaio" targetRef="Task_EmitirAlerta"/>
+    <bpmn:sequenceFlow id="Flow_GwRaio_Nao" name="Não" sourceRef="Gateway_FocoNoRaio" targetRef="Task_AguardarCiclo"/>
+    <bpmn:sequenceFlow id="Flow_Aguardar_Requisitar" sourceRef="Task_AguardarCiclo" targetRef="Task_RequisitarFocos"/>
+    <bpmn:sequenceFlow id="Flow_Emitir_GwSeveridade" sourceRef="Task_EmitirAlerta" targetRef="Gateway_SeveridadeAlta"/>
+    <bpmn:sequenceFlow id="Flow_GwSeveridade_Sim" name="Sim" sourceRef="Gateway_SeveridadeAlta" targetRef="Task_EncaminharFoco"/>
+    <bpmn:sequenceFlow id="Flow_GwSeveridade_Nao" name="Não" sourceRef="Gateway_SeveridadeAlta" targetRef="Task_RegistrarPainel"/>
+    <bpmn:sequenceFlow id="Flow_Encaminhar_Avaliar" sourceRef="Task_EncaminharFoco" targetRef="Task_AvaliarDespachar"/>
+    <bpmn:sequenceFlow id="Flow_Avaliar_End" sourceRef="Task_AvaliarDespachar" targetRef="EndEvent_1"/>
+    <bpmn:sequenceFlow id="Flow_Painel_End" sourceRef="Task_RegistrarPainel" targetRef="EndEvent_1"/>
+
+  </bpmn:process>
+
+  <!-- ============================ DIAGRAM =========================== -->
+  <!-- Layout horizontal: uma linha por raia; cada nó dentro da sua faixa. -->
+  <bpmndi:BPMNDiagram id="BPMNDiagram_Sentinela">
+    <bpmndi:BPMNPlane id="BPMNPlane_Sentinela" bpmnElement="Collaboration_Sentinela">
+
+      <!-- Pool / Participant -->
+      <bpmndi:BPMNShape id="Participant_Sentinela_di" bpmnElement="Participant_Sentinela" isHorizontal="true">
+        <dc:Bounds x="160" y="80" width="1850" height="480"/>
+      </bpmndi:BPMNShape>
+
+      <!-- Lanes (120 de altura cada) -->
+      <bpmndi:BPMNShape id="Lane_Usuario_di" bpmnElement="Lane_Usuario" isHorizontal="true">
+        <dc:Bounds x="190" y="80" width="1820" height="120"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_App_di" bpmnElement="Lane_App" isHorizontal="true">
+        <dc:Bounds x="190" y="200" width="1820" height="120"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Firms_di" bpmnElement="Lane_Firms" isHorizontal="true">
+        <dc:Bounds x="190" y="320" width="1820" height="120"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_DefesaCivil_di" bpmnElement="Lane_DefesaCivil" isHorizontal="true">
+        <dc:Bounds x="190" y="440" width="1820" height="120"/>
+      </bpmndi:BPMNShape>
+
+      <!-- ===== Node shapes ===== -->
+      <!-- Lane Usuário (centro y=140) -->
+      <bpmndi:BPMNShape id="StartEvent_1_di" bpmnElement="StartEvent_1">
+        <dc:Bounds x="212" y="122" width="36" height="36"/>
+        <bpmndi:BPMNLabel><dc:Bounds x="218" y="165" width="26" height="14"/></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_CadastrarRegiao_di" bpmnElement="Task_CadastrarRegiao">
+        <dc:Bounds x="300" y="110" width="120" height="60"/>
+      </bpmndi:BPMNShape>
+
+      <!-- Lane App (centro y=260) -->
+      <bpmndi:BPMNShape id="Task_RequisitarFocos_di" bpmnElement="Task_RequisitarFocos">
+        <dc:Bounds x="300" y="230" width="120" height="60"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_DadoRecebido_di" bpmnElement="Gateway_DadoRecebido" isMarkerVisible="true">
+        <dc:Bounds x="495" y="235" width="50" height="50"/>
+        <bpmndi:BPMNLabel><dc:Bounds x="480" y="292" width="80" height="27"/></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_UsarAmostra_di" bpmnElement="Task_UsarAmostra">
+        <dc:Bounds x="620" y="230" width="120" height="60"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_ClassificarRisco_di" bpmnElement="Task_ClassificarRisco">
+        <dc:Bounds x="790" y="230" width="120" height="60"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_FocoNoRaio_di" bpmnElement="Gateway_FocoNoRaio" isMarkerVisible="true">
+        <dc:Bounds x="985" y="235" width="50" height="50"/>
+        <bpmndi:BPMNLabel><dc:Bounds x="965" y="292" width="90" height="27"/></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_AguardarCiclo_di" bpmnElement="Task_AguardarCiclo">
+        <dc:Bounds x="1110" y="230" width="120" height="60"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_EmitirAlerta_di" bpmnElement="Task_EmitirAlerta">
+        <dc:Bounds x="1270" y="230" width="120" height="60"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_SeveridadeAlta_di" bpmnElement="Gateway_SeveridadeAlta" isMarkerVisible="true">
+        <dc:Bounds x="1465" y="235" width="50" height="50"/>
+        <bpmndi:BPMNLabel><dc:Bounds x="1455" y="292" width="72" height="14"/></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_RegistrarPainel_di" bpmnElement="Task_RegistrarPainel">
+        <dc:Bounds x="1590" y="230" width="120" height="60"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_EncaminharFoco_di" bpmnElement="Task_EncaminharFoco">
+        <dc:Bounds x="1750" y="230" width="120" height="60"/>
+      </bpmndi:BPMNShape>
+
+      <!-- Lane FIRMS (centro y=380) -->
+      <bpmndi:BPMNShape id="Task_DetectarFocos_di" bpmnElement="Task_DetectarFocos">
+        <dc:Bounds x="300" y="350" width="120" height="60"/>
+      </bpmndi:BPMNShape>
+
+      <!-- Lane Defesa Civil (centro y=500) -->
+      <bpmndi:BPMNShape id="Task_AvaliarDespachar_di" bpmnElement="Task_AvaliarDespachar">
+        <dc:Bounds x="1750" y="470" width="120" height="60"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_1_di" bpmnElement="EndEvent_1">
+        <dc:Bounds x="1952" y="482" width="36" height="36"/>
+        <bpmndi:BPMNLabel><dc:Bounds x="1962" y="525" width="18" height="14"/></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+
+      <!-- ===== Edges ===== -->
+      <bpmndi:BPMNEdge id="Flow_Start_Cadastrar_di" bpmnElement="Flow_Start_Cadastrar">
+        <di:waypoint x="248" y="140"/>
+        <di:waypoint x="300" y="140"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Cadastrar_Requisitar_di" bpmnElement="Flow_Cadastrar_Requisitar">
+        <di:waypoint x="360" y="170"/>
+        <di:waypoint x="360" y="230"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Requisitar_Detectar_di" bpmnElement="Flow_Requisitar_Detectar">
+        <di:waypoint x="360" y="290"/>
+        <di:waypoint x="360" y="350"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Detectar_GwDado_di" bpmnElement="Flow_Detectar_GwDado">
+        <di:waypoint x="420" y="380"/>
+        <di:waypoint x="460" y="380"/>
+        <di:waypoint x="460" y="260"/>
+        <di:waypoint x="495" y="260"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_GwDado_Sim_di" bpmnElement="Flow_GwDado_Sim">
+        <di:waypoint x="520" y="235"/>
+        <di:waypoint x="520" y="205"/>
+        <di:waypoint x="850" y="205"/>
+        <di:waypoint x="850" y="230"/>
+        <bpmndi:BPMNLabel><dc:Bounds x="675" y="188" width="20" height="14"/></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_GwDado_Nao_di" bpmnElement="Flow_GwDado_Nao">
+        <di:waypoint x="545" y="260"/>
+        <di:waypoint x="620" y="260"/>
+        <bpmndi:BPMNLabel><dc:Bounds x="565" y="242" width="22" height="14"/></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Amostra_Classificar_di" bpmnElement="Flow_Amostra_Classificar">
+        <di:waypoint x="740" y="260"/>
+        <di:waypoint x="790" y="260"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Classificar_GwRaio_di" bpmnElement="Flow_Classificar_GwRaio">
+        <di:waypoint x="910" y="260"/>
+        <di:waypoint x="985" y="260"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_GwRaio_Sim_di" bpmnElement="Flow_GwRaio_Sim">
+        <di:waypoint x="1010" y="235"/>
+        <di:waypoint x="1010" y="205"/>
+        <di:waypoint x="1330" y="205"/>
+        <di:waypoint x="1330" y="230"/>
+        <bpmndi:BPMNLabel><dc:Bounds x="1165" y="188" width="20" height="14"/></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_GwRaio_Nao_di" bpmnElement="Flow_GwRaio_Nao">
+        <di:waypoint x="1035" y="260"/>
+        <di:waypoint x="1110" y="260"/>
+        <bpmndi:BPMNLabel><dc:Bounds x="1055" y="242" width="22" height="14"/></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Aguardar_Requisitar_di" bpmnElement="Flow_Aguardar_Requisitar">
+        <di:waypoint x="1170" y="290"/>
+        <di:waypoint x="1170" y="310"/>
+        <di:waypoint x="360" y="310"/>
+        <di:waypoint x="360" y="290"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Emitir_GwSeveridade_di" bpmnElement="Flow_Emitir_GwSeveridade">
+        <di:waypoint x="1390" y="260"/>
+        <di:waypoint x="1465" y="260"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_GwSeveridade_Sim_di" bpmnElement="Flow_GwSeveridade_Sim">
+        <di:waypoint x="1490" y="235"/>
+        <di:waypoint x="1490" y="205"/>
+        <di:waypoint x="1810" y="205"/>
+        <di:waypoint x="1810" y="230"/>
+        <bpmndi:BPMNLabel><dc:Bounds x="1645" y="188" width="20" height="14"/></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_GwSeveridade_Nao_di" bpmnElement="Flow_GwSeveridade_Nao">
+        <di:waypoint x="1515" y="260"/>
+        <di:waypoint x="1590" y="260"/>
+        <bpmndi:BPMNLabel><dc:Bounds x="1535" y="242" width="22" height="14"/></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Encaminhar_Avaliar_di" bpmnElement="Flow_Encaminhar_Avaliar">
+        <di:waypoint x="1810" y="290"/>
+        <di:waypoint x="1810" y="470"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Avaliar_End_di" bpmnElement="Flow_Avaliar_End">
+        <di:waypoint x="1870" y="500"/>
+        <di:waypoint x="1952" y="500"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Painel_End_di" bpmnElement="Flow_Painel_End">
+        <di:waypoint x="1650" y="290"/>
+        <di:waypoint x="1650" y="500"/>
+        <di:waypoint x="1952" y="500"/>
+      </bpmndi:BPMNEdge>
+
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
