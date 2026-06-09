@@ -20,6 +20,9 @@ pubspec.lock
 /windows/
 /web/
 
+# Chaves locais (nunca commitar)
+lib/config/local.dart
+
 # Misc
 *.log
 .DS_Store
