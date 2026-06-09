@@ -1,17 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:provider/provider.dart';
 
+import '../blocs/hotspots/hotspots_bloc.dart';
+import '../blocs/regions/regions_bloc.dart';
+import '../blocs/settings/settings_bloc.dart';
+import '../models/hotspot.dart';
 import '../models/risk_level.dart';
-import '../state/hotspots_provider.dart';
-import '../state/regions_provider.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_type.dart';
 import '../widgets/precision.dart';
+import '../widgets/state_views.dart';
 import 'hotspot_detail_sheet.dart';
 
-/// Mapa interativo com focos (coloridos por risco) e raios das regiões.
 class MapScreen extends StatelessWidget {
   const MapScreen({super.key});
 
@@ -19,63 +21,88 @@ class MapScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hp = context.watch<HotspotsProvider>();
-    final regions = context.watch<RegionsProvider>().regions;
-    final hotspots = hp.hotspots;
-    final shown = hotspots.length > 600 ? hotspots.sublist(0, 600) : hotspots;
+    return BlocBuilder<HotspotsBloc, HotspotsState>(
+      builder: (context, hotspotsState) {
+        if (hotspotsState is HotspotsInitial || hotspotsState is HotspotsLoading) {
+          return const LoadingStateView();
+        }
+        if (hotspotsState is HotspotsError) {
+          return ErrorStateView(
+            message: hotspotsState.message,
+            onRetry: () {
+              final settings = context.read<SettingsBloc>().state;
+              context.read<HotspotsBloc>().add(HotspotsRefreshRequested(
+                mapKey: settings.mapKey,
+                dayRange: settings.dayRange,
+              ));
+            },
+          );
+        }
+        if (hotspotsState is HotspotsMissingKey) {
+          return const MissingKeyStateView();
+        }
 
-    return Stack(
-      children: [
-        FlutterMap(
-          options: const MapOptions(
-            initialCenter: _brazilCenter,
-            initialZoom: 4.2,
-            minZoom: 3,
-            maxZoom: 16,
-          ),
+        final hotspots = hotspotsState is HotspotsLoaded
+            ? hotspotsState.hotspots
+            : const <Hotspot>[];
+        final shown = hotspots.length > 600 ? hotspots.sublist(0, 600) : hotspots;
+        final regions = context.watch<RegionsBloc>().state.regions;
+
+        return Stack(
           children: [
-            TileLayer(
-              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-              userAgentPackageName: 'com.sync.sentinela',
-              tileBuilder: _darkTileBuilder,
-            ),
-            CircleLayer(
-              circles: [
-                for (final r in regions)
-                  CircleMarker(
-                    point: LatLng(r.latitude, r.longitude),
-                    radius: r.radiusKm * 1000,
-                    useRadiusInMeter: true,
-                    color: AppColors.blue.withValues(alpha: 0.07),
-                    borderColor: AppColors.blue.withValues(alpha: 0.6),
-                    borderStrokeWidth: 1,
-                  ),
+            FlutterMap(
+              options: const MapOptions(
+                initialCenter: _brazilCenter,
+                initialZoom: 4.2,
+                minZoom: 3,
+                maxZoom: 16,
+              ),
+              children: [
+                TileLayer(
+                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                  userAgentPackageName: 'com.sync.sentinela',
+                  tileBuilder: _darkTileBuilder,
+                ),
+                CircleLayer(
+                  circles: [
+                    for (final r in regions)
+                      CircleMarker(
+                        point: LatLng(r.latitude, r.longitude),
+                        radius: r.radiusKm * 1000,
+                        useRadiusInMeter: true,
+                        color: AppColors.blue.withValues(alpha: 0.07),
+                        borderColor: AppColors.blue.withValues(alpha: 0.6),
+                        borderStrokeWidth: 1,
+                      ),
+                  ],
+                ),
+                MarkerLayer(
+                  markers: [
+                    for (final h in shown)
+                      Marker(
+                        point: LatLng(h.latitude, h.longitude),
+                        width: 18,
+                        height: 18,
+                        child: GestureDetector(
+                          onTap: () => HotspotDetailSheet.show(context, h),
+                          child: _Dot(color: h.risk.color),
+                        ),
+                      ),
+                  ],
+                ),
               ],
             ),
-            MarkerLayer(
-              markers: [
-                for (final h in shown)
-                  Marker(
-                    point: LatLng(h.latitude, h.longitude),
-                    width: 18,
-                    height: 18,
-                    child: GestureDetector(
-                      onTap: () => HotspotDetailSheet.show(context, h),
-                      child: _Dot(color: h.risk.color),
-                    ),
-                  ),
-              ],
-            ),
+            const Positioned(left: 16, top: 14, child: _HudChip()),
+            const Positioned(right: 16, top: 14, child: _Legend()),
+            const Positioned(left: 16, bottom: 12, child: _Attribution()),
           ],
-        ),
-        Positioned(left: 16, top: 14, child: _HudChip(live: hp.isLive)),
-        const Positioned(right: 16, top: 14, child: _Legend()),
-        const Positioned(left: 16, bottom: 12, child: _Attribution()),
-      ],
+        );
+      },
     );
   }
 
-  static Widget _darkTileBuilder(BuildContext context, Widget tile, TileImage image) {
+  static Widget _darkTileBuilder(
+      BuildContext context, Widget tile, TileImage image) {
     return ColorFiltered(
       colorFilter: const ColorFilter.matrix(<double>[
         -0.62, 0, 0, 0, 190,
@@ -98,15 +125,16 @@ class _Dot extends StatelessWidget {
         color: color,
         shape: BoxShape.circle,
         border: Border.all(color: AppColors.bg, width: 1.4),
-        boxShadow: [BoxShadow(color: color.withValues(alpha: 0.7), blurRadius: 7, spreadRadius: 1)],
+        boxShadow: [
+          BoxShadow(color: color.withValues(alpha: 0.7), blurRadius: 7, spreadRadius: 1)
+        ],
       ),
     );
   }
 }
 
 class _HudChip extends StatelessWidget {
-  const _HudChip({required this.live});
-  final bool live;
+  const _HudChip();
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -119,10 +147,12 @@ class _HudChip extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Eyebrow(live ? 'SCAN AO VIVO' : 'SCAN · AMOSTRA',
-              color: live ? AppColors.blue : AppColors.ember,
-              dotColor: live ? AppColors.blue : AppColors.ember,
-              size: 9.5),
+          const Eyebrow(
+            'SCAN AO VIVO',
+            color: AppColors.blue,
+            dotColor: AppColors.blue,
+            size: 9.5,
+          ),
           const SizedBox(height: 4),
           Text('MODIS · VIIRS', style: AppType.mono(color: AppColors.muted, size: 9)),
         ],
@@ -161,7 +191,8 @@ class _Legend extends StatelessWidget {
           children: [
             Container(width: 8, height: 8, color: r.color),
             const SizedBox(width: 8),
-            Text(r.label.toUpperCase(), style: AppType.mono(color: AppColors.text, size: 10)),
+            Text(r.label.toUpperCase(),
+                style: AppType.mono(color: AppColors.text, size: 10)),
           ],
         ),
       );
@@ -177,8 +208,10 @@ class _Attribution extends StatelessWidget {
         color: AppColors.bg.withValues(alpha: 0.7),
         borderRadius: BorderRadius.circular(3),
       ),
-      child: Text('© OPENSTREETMAP · FOCOS: NASA FIRMS',
-          style: AppType.mono(color: AppColors.faint, size: 8.5, spacing: 0.5)),
+      child: Text(
+        '© OPENSTREETMAP · FOCOS: NASA FIRMS',
+        style: AppType.mono(color: AppColors.faint, size: 8.5, spacing: 0.5),
+      ),
     );
   }
 }

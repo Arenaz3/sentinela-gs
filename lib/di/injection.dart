@@ -1,12 +1,12 @@
 import 'package:get_it/get_it.dart';
 import 'package:http/http.dart' as http;
 
+import '../blocs/hotspots/hotspots_bloc.dart';
+import '../blocs/regions/regions_bloc.dart';
+import '../blocs/settings/settings_bloc.dart';
 import '../data/firms_api.dart';
 import '../data/hotspot_repository.dart';
 import '../data/region_store.dart';
-import '../state/hotspots_provider.dart';
-import '../state/regions_provider.dart';
-import '../state/settings_provider.dart';
 
 final getIt = GetIt.instance;
 
@@ -23,15 +23,15 @@ void setupInjection() {
 
   getIt.registerSingleton<RegionStore>(RegionStore());
 
-  getIt.registerSingleton<SettingsProvider>(
-    SettingsProvider(getIt<RegionStore>()),
+  getIt.registerFactory<SettingsBloc>(
+    () => SettingsBloc(getIt<RegionStore>()),
   );
 
-  getIt.registerSingleton<RegionsProvider>(
-    RegionsProvider(getIt<RegionStore>()),
+  getIt.registerFactory<RegionsBloc>(
+    () => RegionsBloc(getIt<RegionStore>()),
   );
 
-  getIt.registerSingleton<HotspotsProvider>(
-    HotspotsProvider(getIt<HotspotRepository>()),
+  getIt.registerFactory<HotspotsBloc>(
+    () => HotspotsBloc(getIt<HotspotRepository>()),
   );
 }

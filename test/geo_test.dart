@@ -17,7 +17,7 @@ void main() {
   });
 
   group('RegionAlert.evaluate', () {
-    final region = const MonitoredRegion(
+    const region = MonitoredRegion(
       id: 'r1',
       name: 'Teste',
       latitude: -16.5,

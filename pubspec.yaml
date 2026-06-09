@@ -19,7 +19,8 @@ dependencies:
   # Requisições HTTP à API NASA FIRMS
   http: ^1.2.2
   # Gerência de estado
-  provider: ^6.1.2
+  flutter_bloc: ^8.1.6
+  equatable: ^2.0.5
   # Injeção de dependências
   get_it: ^7.6.7
   # Persistência local das regiões monitoradas + MAP_KEY
@@ -33,8 +34,7 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^4.0.0
+  bloc_test: ^9.1.7
 
 flutter:
   uses-material-design: true
-  assets:
-    - assets/sample_hotspots.json

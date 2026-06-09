@@ -1,29 +1,31 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:provider/provider.dart';
 
+import '../blocs/hotspots/hotspots_bloc.dart';
+import '../blocs/regions/regions_bloc.dart';
+import '../models/hotspot.dart';
 import '../models/monitored_region.dart';
 import '../models/region_alert.dart';
-import '../state/hotspots_provider.dart';
-import '../state/regions_provider.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_type.dart';
 import '../widgets/precision.dart';
 
-/// Regiões monitoradas — linguagem Instrumento de Precisão.
 class RegionsScreen extends StatelessWidget {
   const RegionsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final regionsProvider = context.watch<RegionsProvider>();
-    final hotspots = context.watch<HotspotsProvider>().hotspots;
-    final alerts = regionsProvider.alerts(hotspots);
+    final regionsState = context.watch<RegionsBloc>().state;
+    final hotspotsState = context.watch<HotspotsBloc>().state;
+    final hotspots = hotspotsState is HotspotsLoaded ? hotspotsState.hotspots : const <Hotspot>[];
+    final alerts = regionsState.alerts(hotspots);
 
     return Scaffold(
       backgroundColor: Colors.transparent,
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => showDialog(context: context, builder: (_) => const _AddRegionDialog()),
+        onPressed: () =>
+            showDialog(context: context, builder: (_) => const _AddRegionDialog()),
         backgroundColor: AppColors.ember,
         foregroundColor: AppColors.bg,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
@@ -40,7 +42,7 @@ class RegionsScreen extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Eyebrow('PERÍMETROS MONITORADOS', size: 10),
+                    const Eyebrow('PERÍMETROS MONITORADOS', size: 10),
                     const Spacer(),
                     Text('${alerts.length}',
                         style: AppType.mono(color: AppColors.faint, size: 10)),
@@ -52,7 +54,9 @@ class RegionsScreen extends StatelessWidget {
                 for (final a in alerts) ...[
                   _RegionCard(
                     alert: a,
-                    onDelete: () => context.read<RegionsProvider>().remove(a.region.id),
+                    onDelete: () => context
+                        .read<RegionsBloc>()
+                        .add(RegionRemoved(a.region.id)),
                   ),
                   const SizedBox(height: 12),
                 ],
@@ -80,8 +84,12 @@ class _RegionCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Eyebrow(fire ? 'EM ALERTA · ${alert.risk.label.toUpperCase()}' : 'ESTÁVEL',
-                  color: accent, dotColor: accent, size: 9.5),
+              Eyebrow(
+                fire ? 'EM ALERTA · ${alert.risk.label.toUpperCase()}' : 'ESTÁVEL',
+                color: accent,
+                dotColor: accent,
+                size: 9.5,
+              ),
               const Spacer(),
               InkWell(
                 onTap: onDelete,
@@ -106,7 +114,8 @@ class _RegionCard extends StatelessWidget {
             fire
                 ? '${alert.hotspots.length} FOCO(S) NO RAIO · MAIS PRÓXIMO A ${alert.nearestKm.toStringAsFixed(1)} KM'
                 : 'SEM FOCOS NO RAIO',
-            style: AppType.mono(color: accent, size: 10, weight: FontWeight.w600, spacing: 0.8),
+            style: AppType.mono(
+                color: accent, size: 10, weight: FontWeight.w600, spacing: 0.8),
           ),
         ],
       ),
@@ -139,8 +148,11 @@ class _AddRegionDialogState extends State<_AddRegionDialog> {
     setState(() => _locating = true);
     try {
       var perm = await Geolocator.checkPermission();
-      if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
-      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
+      if (perm == LocationPermission.denied) {
+        perm = await Geolocator.requestPermission();
+      }
+      if (perm == LocationPermission.denied ||
+          perm == LocationPermission.deniedForever) {
         throw Exception('Permissão negada');
       }
       final pos = await Geolocator.getCurrentPosition();
@@ -149,7 +161,8 @@ class _AddRegionDialogState extends State<_AddRegionDialog> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Não foi possível obter a localização')),
+          const SnackBar(
+              content: Text('Não foi possível obter a localização')),
         );
       }
     } finally {
@@ -162,18 +175,18 @@ class _AddRegionDialogState extends State<_AddRegionDialog> {
     final lon = double.tryParse(_lon.text.replaceAll(',', '.'));
     if (_name.text.trim().isEmpty || lat == null || lon == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Preencha nome e coordenadas válidas')),
+        const SnackBar(
+            content: Text('Preencha nome e coordenadas válidas')),
       );
       return;
     }
-    final provider = context.read<RegionsProvider>();
-    provider.add(MonitoredRegion(
-      id: provider.newId(),
+    context.read<RegionsBloc>().add(RegionAdded(MonitoredRegion(
+      id: RegionsBloc.newId(),
       name: _name.text.trim(),
       latitude: lat,
       longitude: lon,
       radiusKm: _radius,
-    ));
+    )));
     Navigator.of(context).pop();
   }
 
@@ -185,7 +198,8 @@ class _AddRegionDialogState extends State<_AddRegionDialog> {
         borderRadius: BorderRadius.circular(6),
         side: const BorderSide(color: AppColors.hairline),
       ),
-      title: Text('NOVA REGIÃO', style: AppType.eyebrow(color: AppColors.text, size: 12)),
+      title: Text('NOVA REGIÃO',
+          style: AppType.eyebrow(color: AppColors.text, size: 12)),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -193,7 +207,8 @@ class _AddRegionDialogState extends State<_AddRegionDialog> {
             TextField(
               controller: _name,
               style: AppType.body(color: AppColors.text, size: 13),
-              decoration: const InputDecoration(labelText: 'Nome (fazenda, cidade…)'),
+              decoration:
+                  const InputDecoration(labelText: 'Nome (fazenda, cidade…)'),
             ),
             const SizedBox(height: 12),
             Row(
@@ -201,7 +216,8 @@ class _AddRegionDialogState extends State<_AddRegionDialog> {
                 Expanded(
                   child: TextField(
                     controller: _lat,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+                    keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true, signed: true),
                     style: AppType.mono(color: AppColors.text, size: 12),
                     decoration: const InputDecoration(labelText: 'Latitude'),
                   ),
@@ -210,7 +226,8 @@ class _AddRegionDialogState extends State<_AddRegionDialog> {
                 Expanded(
                   child: TextField(
                     controller: _lon,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+                    keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true, signed: true),
                     style: AppType.mono(color: AppColors.text, size: 12),
                     decoration: const InputDecoration(labelText: 'Longitude'),
                   ),
@@ -222,8 +239,13 @@ class _AddRegionDialogState extends State<_AddRegionDialog> {
               child: TextButton.icon(
                 onPressed: _locating ? null : _useMyLocation,
                 icon: _locating
-                    ? const SizedBox(width: 13, height: 13, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.my_location, size: 16, color: AppColors.blue),
+                    ? const SizedBox(
+                        width: 13,
+                        height: 13,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.my_location,
+                        size: 16, color: AppColors.blue),
                 label: Text('USAR MINHA LOCALIZAÇÃO',
                     style: AppType.eyebrow(color: AppColors.blue, size: 9.5)),
               ),
@@ -251,16 +273,19 @@ class _AddRegionDialogState extends State<_AddRegionDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text('CANCELAR', style: AppType.eyebrow(color: AppColors.muted, size: 11)),
+          child: Text('CANCELAR',
+              style: AppType.eyebrow(color: AppColors.muted, size: 11)),
         ),
         FilledButton(
           style: FilledButton.styleFrom(
             backgroundColor: AppColors.ember,
             foregroundColor: AppColors.bg,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
           ),
           onPressed: _save,
-          child: Text('SALVAR', style: AppType.eyebrow(color: AppColors.bg, size: 11)),
+          child: Text('SALVAR',
+              style: AppType.eyebrow(color: AppColors.bg, size: 11)),
         ),
       ],
     );

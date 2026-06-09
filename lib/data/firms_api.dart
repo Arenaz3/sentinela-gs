@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:http/http.dart' as http;
 import '../models/hotspot.dart';
 
@@ -27,8 +29,7 @@ class FirmsApi {
 
   /// Busca focos de calor para o [bbox] informado nos últimos [dayRange] dias.
   ///
-  /// Lança [FirmsException] em caso de falha (sem chave, rede, quota, etc.)
-  /// para que o repositório possa recorrer ao dataset de amostra.
+  /// Lança [FirmsException] em caso de falha (sem chave, rede, quota, etc.).
   Future<List<Hotspot>> fetchArea({
     required String mapKey,
     String bbox = brazilBbox,
@@ -41,23 +42,40 @@ class FirmsApi {
     final srcs = sources ?? FirmsApi.sources;
     final all = <Hotspot>[];
 
+    FirmsException? firstError;
     for (final source in srcs) {
-      final uri = Uri.parse('$_base/$mapKey/$source/$bbox/$dayRange');
-      final resp = await _client
-          .get(uri)
-          .timeout(const Duration(seconds: 20));
-
-      if (resp.statusCode != 200) {
-        throw FirmsException('HTTP ${resp.statusCode} em $source');
+      try {
+        all.addAll(await _fetchSource(mapKey, source, bbox, dayRange));
+      } on FirmsException catch (e) {
+        firstError ??= e;
       }
-      final body = resp.body;
-      // A API devolve texto de erro (ex.: "Invalid MAP_KEY") em vez de CSV.
-      if (body.contains('Invalid') || body.contains('error')) {
-        throw FirmsException('Resposta inválida da FIRMS: ${_first(body)}');
-      }
-      all.addAll(_parseCsv(body));
     }
+    if (all.isEmpty && firstError != null) throw firstError;
     return all;
+  }
+
+  Future<List<Hotspot>> _fetchSource(
+      String mapKey, String source, String bbox, int dayRange) async {
+    final uri = Uri.parse('$_base/$mapKey/$source/$bbox/$dayRange');
+    final http.Response resp;
+    try {
+      resp = await _client.get(uri).timeout(const Duration(seconds: 20));
+    } on TimeoutException {
+      throw const FirmsException(
+          'Tempo esgotado ao consultar a FIRMS. Verifique sua conexão.');
+    } on http.ClientException {
+      throw const FirmsException(
+          'Sem conexão com a FIRMS. Verifique sua internet.');
+    }
+    if (resp.statusCode != 200) {
+      throw FirmsException('HTTP ${resp.statusCode} em $source');
+    }
+    final body = resp.body;
+    final firstLine = body.split('\n').first;
+    if (firstLine.contains('Invalid') || firstLine.contains('error')) {
+      throw FirmsException('Resposta inválida da FIRMS: ${_first(body)}');
+    }
+    return _parseCsv(body);
   }
 
   List<Hotspot> _parseCsv(String csv) {

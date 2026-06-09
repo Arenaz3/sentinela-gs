@@ -34,7 +34,7 @@ class HotspotDetailSheet extends StatelessWidget {
         children: [
           Row(
             children: [
-              Eyebrow('FOCO DE CALOR', color: AppColors.muted),
+              const Eyebrow('FOCO DE CALOR', color: AppColors.muted),
               const Spacer(),
               Eyebrow(hotspot.risk.label.toUpperCase(),
                   color: hotspot.risk.color, dotColor: hotspot.risk.color),

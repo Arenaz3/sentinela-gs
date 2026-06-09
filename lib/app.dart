@@ -13,7 +13,6 @@ class SentinelaApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.dark,
       darkTheme: AppTheme.dark,
-      themeMode: ThemeMode.dark,
       home: const HomeScreen(),
     );
   }

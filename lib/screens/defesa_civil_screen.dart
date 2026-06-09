@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
-import 'package:provider/provider.dart';
 
+import '../blocs/hotspots/hotspots_bloc.dart';
+import '../blocs/settings/settings_bloc.dart';
 import '../models/hotspot.dart';
 import '../models/risk_level.dart';
-import '../state/hotspots_provider.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_type.dart';
 import '../widgets/precision.dart';
+import '../widgets/state_views.dart';
 import 'hotspot_detail_sheet.dart';
 
-/// Apoio à Defesa Civil — focos priorizados por severidade.
 class DefesaCivilScreen extends StatefulWidget {
   const DefesaCivilScreen({super.key});
   @override
@@ -22,79 +23,113 @@ class _DefesaCivilScreenState extends State<DefesaCivilScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final hp = context.watch<HotspotsProvider>();
-    final all = hp.bySeverity;
-    final list = _filter == null ? all : all.where((h) => h.risk == _filter).toList();
-    final alto = hp.countByRisk(RiskLevel.alto);
-    final urgent = alto > 0;
+    return BlocBuilder<HotspotsBloc, HotspotsState>(
+      builder: (context, hotspotsState) {
+        if (hotspotsState is HotspotsInitial || hotspotsState is HotspotsLoading) {
+          return const LoadingStateView();
+        }
+        if (hotspotsState is HotspotsError) {
+          return ErrorStateView(
+            message: hotspotsState.message,
+            onRetry: () {
+              final settings = context.read<SettingsBloc>().state;
+              context.read<HotspotsBloc>().add(HotspotsRefreshRequested(
+                mapKey: settings.mapKey,
+                dayRange: settings.dayRange,
+              ));
+            },
+          );
+        }
+        if (hotspotsState is HotspotsMissingKey) {
+          return const MissingKeyStateView();
+        }
+        if (hotspotsState is HotspotsEmpty) {
+          return const EmptyStateView(message: 'NENHUM FOCO DETECTADO');
+        }
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
-      children: [
-        PrecisionCard(
-          ticks: true,
-          accent: urgent ? AppColors.high : AppColors.low,
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Eyebrow('PRIORIDADE DE RESPOSTA',
-                        color: urgent ? AppColors.high : AppColors.low,
-                        dotColor: urgent ? AppColors.high : AppColors.low),
-                    const SizedBox(height: 10),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
+        final state = hotspotsState as HotspotsLoaded;
+        final all = state.bySeverity;
+        final list = _filter == null ? all : all.where((h) => h.risk == _filter).toList();
+        final alto = state.countByRisk(RiskLevel.alto);
+        final urgent = alto > 0;
+
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+          children: [
+            PrecisionCard(
+              ticks: true,
+              accent: urgent ? AppColors.high : AppColors.low,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('$alto',
-                            style: AppType.figure(
-                                color: urgent ? AppColors.high : AppColors.low, size: 38)),
-                        const SizedBox(width: 8),
-                        Text(urgent ? 'focos de risco alto' : 'sem risco alto',
-                            style: AppType.body(size: 13)),
+                        Eyebrow(
+                          'PRIORIDADE DE RESPOSTA',
+                          color: urgent ? AppColors.high : AppColors.low,
+                          dotColor: urgent ? AppColors.high : AppColors.low,
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                          textBaseline: TextBaseline.alphabetic,
+                          children: [
+                            Text('$alto',
+                                style: AppType.figure(
+                                    color: urgent ? AppColors.high : AppColors.low,
+                                    size: 38)),
+                            const SizedBox(width: 8),
+                            Text(urgent ? 'focos de risco alto' : 'sem risco alto',
+                                style: AppType.body(size: 13)),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '${state.totalFrp.toStringAsFixed(0)} MW acumulados · ${state.total} focos no total',
+                          style: AppType.mono(color: AppColors.faint, size: 10),
+                        ),
                       ],
                     ),
-                    const SizedBox(height: 4),
-                    Text('${hp.totalFrp.toStringAsFixed(0)} MW acumulados · ${hp.total} focos no total',
-                        style: AppType.mono(color: AppColors.faint, size: 10)),
-                  ],
-                ),
+                  ),
+                  Icon(
+                    urgent ? Icons.local_fire_department : Icons.shield_outlined,
+                    size: 30,
+                    color: urgent ? AppColors.high : AppColors.low,
+                  ),
+                ],
               ),
-              Icon(urgent ? Icons.local_fire_department : Icons.shield_outlined,
-                  size: 30, color: urgent ? AppColors.high : AppColors.low),
-            ],
-          ),
-        ),
-        const SizedBox(height: 20),
-        Row(
-          children: [
-            _chip('TODOS', null),
-            const SizedBox(width: 8),
-            _chip('ALTO', RiskLevel.alto),
-            const SizedBox(width: 8),
-            _chip('MÉDIO', RiskLevel.medio),
-            const SizedBox(width: 8),
-            _chip('BAIXO', RiskLevel.baixo),
-          ],
-        ),
-        const SizedBox(height: 14),
-        SectionHeader('01', 'Fila de resposta', trailing: '${list.length} FOCOS'),
-        if (list.isEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 28),
-            child: Center(
-              child: Text('NENHUM FOCO NESTE FILTRO',
-                  style: AppType.eyebrow(color: AppColors.faint, size: 10)),
             ),
-          )
-        else
-          for (var i = 0; i < list.length; i++) ...[
-            _FocoRow(index: i + 1, hotspot: list[i]),
-            const Hairline(color: AppColors.hairlineSoft),
+            const SizedBox(height: 20),
+            Row(
+              children: [
+                _chip('TODOS', null),
+                const SizedBox(width: 8),
+                _chip('ALTO', RiskLevel.alto),
+                const SizedBox(width: 8),
+                _chip('MÉDIO', RiskLevel.medio),
+                const SizedBox(width: 8),
+                _chip('BAIXO', RiskLevel.baixo),
+              ],
+            ),
+            const SizedBox(height: 14),
+            SectionHeader('01', 'Fila de resposta', trailing: '${list.length} FOCOS'),
+            if (list.isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 28),
+                child: Center(
+                  child: Text('NENHUM FOCO NESTE FILTRO',
+                      style: AppType.eyebrow(color: AppColors.faint, size: 10)),
+                ),
+              )
+            else
+              for (var i = 0; i < list.length; i++) ...[
+                _FocoRow(index: i + 1, hotspot: list[i]),
+                const Hairline(color: AppColors.hairlineSoft),
+              ],
           ],
-      ],
+        );
+      },
     );
   }
 
@@ -110,7 +145,8 @@ class _DefesaCivilScreenState extends State<DefesaCivilScreen> {
           borderRadius: BorderRadius.circular(4),
         ),
         child: Text(label,
-            style: AppType.eyebrow(color: selected ? AppColors.ember : AppColors.muted, size: 10)),
+            style: AppType.eyebrow(
+                color: selected ? AppColors.ember : AppColors.muted, size: 10)),
       ),
     );
   }
@@ -141,11 +177,14 @@ class _FocoRow extends StatelessWidget {
                 children: [
                   Text(
                     '${hotspot.latitude.toStringAsFixed(3)}, ${hotspot.longitude.toStringAsFixed(3)}',
-                    style: AppType.mono(color: AppColors.text, size: 12.5, weight: FontWeight.w600),
+                    style: AppType.mono(
+                        color: AppColors.text, size: 12.5, weight: FontWeight.w600),
                   ),
                   const SizedBox(height: 3),
-                  Text('${hotspot.satellite} · ${hotspot.instrument} · $dt UTC',
-                      style: AppType.mono(color: AppColors.faint, size: 9.5)),
+                  Text(
+                    '${hotspot.satellite} · ${hotspot.instrument} · $dt UTC',
+                    style: AppType.mono(color: AppColors.faint, size: 9.5),
+                  ),
                 ],
               ),
             ),
@@ -156,8 +195,10 @@ class _FocoRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.baseline,
                   textBaseline: TextBaseline.alphabetic,
                   children: [
-                    Text(hotspot.frp.toStringAsFixed(1).replaceAll('.', ','),
-                        style: AppType.figureMono(color: hotspot.risk.color, size: 16)),
+                    Text(
+                      hotspot.frp.toStringAsFixed(1).replaceAll('.', ','),
+                      style: AppType.figureMono(color: hotspot.risk.color, size: 16),
+                    ),
                     const SizedBox(width: 3),
                     Text('MW', style: AppType.mono(color: AppColors.faint, size: 9)),
                   ],

@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../state/hotspots_provider.dart';
-import '../state/regions_provider.dart';
-import '../state/settings_provider.dart';
+import '../blocs/hotspots/hotspots_bloc.dart';
+import '../blocs/regions/regions_bloc.dart';
+import '../blocs/settings/settings_bloc.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_type.dart';
 import '../widgets/precision.dart';
+import '../widgets/settings_dialog.dart';
 import 'defesa_civil_screen.dart';
 import 'map_screen.dart';
 import 'overview_screen.dart';
@@ -24,26 +25,23 @@ class _HomeScreenState extends State<HomeScreen> {
 
   static const _titles = ['VISÃO GERAL', 'MAPA', 'REGIÕES', 'DEFESA CIVIL'];
 
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _refresh());
-  }
-
-  Future<void> _refresh() async {
-    final settings = context.read<SettingsProvider>();
-    await context.read<HotspotsProvider>().refresh(
-          mapKey: settings.mapKey,
-          dayRange: settings.dayRange,
-        );
+  void _refresh() {
+    final settings = context.read<SettingsBloc>().state;
+    context.read<HotspotsBloc>().add(HotspotsRefreshRequested(
+      mapKey: settings.mapKey,
+      dayRange: settings.dayRange,
+    ));
   }
 
   @override
   Widget build(BuildContext context) {
-    final hp = context.watch<HotspotsProvider>();
-    final settings = context.watch<SettingsProvider>();
-    final regions = context.watch<RegionsProvider>();
-    final activeAlerts = regions.activeAlertCount(hp.hotspots);
+    final hotspotsState = context.watch<HotspotsBloc>().state;
+    final settings = context.watch<SettingsBloc>().state;
+    final regionsState = context.watch<RegionsBloc>().state;
+
+    final activeAlerts = regionsState.activeAlertCount(
+      hotspotsState is HotspotsLoaded ? hotspotsState.hotspots : [],
+    );
 
     const pages = [
       OverviewScreen(),
@@ -52,110 +50,71 @@ class _HomeScreenState extends State<HomeScreen> {
       DefesaCivilScreen(),
     ];
 
-    return Scaffold(
-      appBar: AppBar(
-        toolbarHeight: 52,
-        titleSpacing: 20,
-        title: Row(
+    return BlocListener<SettingsBloc, SettingsState>(
+      listenWhen: (prev, curr) => !prev.loaded && curr.loaded,
+      listener: (context, state) => _refresh(),
+      child: Scaffold(
+        appBar: AppBar(
+          toolbarHeight: 52,
+          titleSpacing: 20,
+          title: Row(
+            children: [
+              Container(width: 7, height: 7, color: AppColors.ember),
+              const SizedBox(width: 10),
+              Text(_titles[_index], style: AppType.eyebrow(color: AppColors.text, size: 11)),
+            ],
+          ),
+          actions: [
+            _DayRangeMenu(
+              value: settings.dayRange,
+              onChanged: (d) {
+                context.read<SettingsBloc>().add(DayRangeChanged(d));
+                final updated = context.read<SettingsBloc>().state;
+                context.read<HotspotsBloc>().add(HotspotsRefreshRequested(
+                  mapKey: updated.mapKey,
+                  dayRange: d,
+                ));
+              },
+            ),
+            IconButton(
+              tooltip: 'Atualizar',
+              onPressed: hotspotsState is HotspotsLoading ? null : _refresh,
+              icon: const Icon(Icons.refresh, size: 20, color: AppColors.muted),
+            ),
+            IconButton(
+              tooltip: 'Configurações',
+              onPressed: () => showSettingsDialog(context),
+              icon: const Icon(Icons.tune, size: 19, color: AppColors.muted),
+            ),
+            const SizedBox(width: 8),
+          ],
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(2),
+            child: hotspotsState is HotspotsLoading
+                ? const LinearProgressIndicator(
+                    minHeight: 2,
+                    color: AppColors.ember,
+                    backgroundColor: AppColors.hairline,
+                  )
+                : const Hairline(),
+          ),
+        ),
+        body: Stack(
           children: [
-            Container(width: 7, height: 7, color: AppColors.ember),
-            const SizedBox(width: 10),
-            Text(_titles[_index], style: AppType.eyebrow(color: AppColors.text, size: 11)),
+            const HorizonGlow(),
+            IndexedStack(index: _index, children: pages),
           ],
         ),
-        actions: [
-          _DayRangeMenu(
-            value: settings.dayRange,
-            onChanged: (d) {
-              settings.setDayRange(d);
-              _refresh();
-            },
-          ),
-          IconButton(
-            tooltip: 'Atualizar',
-            onPressed: hp.loading ? null : _refresh,
-            icon: const Icon(Icons.refresh, size: 20, color: AppColors.muted),
-          ),
-          IconButton(
-            tooltip: 'Configurações',
-            onPressed: () => _openSettings(context),
-            icon: const Icon(Icons.tune, size: 19, color: AppColors.muted),
-          ),
-          const SizedBox(width: 8),
-        ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(2),
-          child: hp.loading
-              ? const LinearProgressIndicator(
-                  minHeight: 2, color: AppColors.ember, backgroundColor: AppColors.hairline)
-              : const Hairline(),
+        bottomNavigationBar: _NavBar(
+          index: _index,
+          alerts: activeAlerts,
+          onTap: (i) => setState(() => _index = i),
         ),
-      ),
-      body: Stack(
-        children: [
-          const HorizonGlow(),
-          IndexedStack(index: _index, children: pages),
-        ],
-      ),
-      bottomNavigationBar: _NavBar(
-        index: _index,
-        alerts: activeAlerts,
-        onTap: (i) => setState(() => _index = i),
       ),
     );
   }
 
-  void _openSettings(BuildContext context) {
-    final settings = context.read<SettingsProvider>();
-    final controller = TextEditingController(text: settings.mapKey);
-    showDialog(
-      context: context,
-      builder: (_) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(6),
-          side: const BorderSide(color: AppColors.hairline),
-        ),
-        title: Text('CONFIGURAÇÕES', style: AppType.eyebrow(color: AppColors.text, size: 12)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Chave da API NASA FIRMS (gratuita). Sem chave, o app usa o dataset de amostra.',
-                style: AppType.body(size: 12.5)),
-            const SizedBox(height: 14),
-            TextField(
-              controller: controller,
-              style: AppType.mono(color: AppColors.text, size: 12),
-              decoration: const InputDecoration(labelText: 'MAP_KEY'),
-            ),
-            const SizedBox(height: 8),
-            Text('firms.modaps.eosdis.nasa.gov/api/map_key',
-                style: AppType.mono(color: AppColors.blue, size: 10.5)),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text('FECHAR', style: AppType.eyebrow(color: AppColors.muted, size: 11)),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.ember,
-              foregroundColor: AppColors.bg,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
-            ),
-            onPressed: () async {
-              await settings.setMapKey(controller.text);
-              if (context.mounted) Navigator.of(context).pop();
-              _refresh();
-            },
-            child: Text('SALVAR', style: AppType.eyebrow(color: AppColors.bg, size: 11)),
-          ),
-        ],
-      ),
-    );
-  }
+
 }
 
 class _NavBar extends StatelessWidget {
@@ -204,7 +163,12 @@ class _NavBar extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         if (active)
-          Container(width: 18, height: 2, color: AppColors.ember, margin: const EdgeInsets.only(bottom: 8))
+          Container(
+            width: 18,
+            height: 2,
+            color: AppColors.ember,
+            margin: const EdgeInsets.only(bottom: 8),
+          )
         else
           const SizedBox(height: 10),
         Stack(
@@ -217,11 +181,17 @@ class _NavBar extends StatelessWidget {
                 top: -5,
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                  decoration: BoxDecoration(color: AppColors.high, borderRadius: BorderRadius.circular(8)),
+                  decoration: BoxDecoration(
+                    color: AppColors.high,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                   constraints: const BoxConstraints(minWidth: 14),
-                  child: Text('$alerts',
-                      textAlign: TextAlign.center,
-                      style: AppType.mono(color: AppColors.bg, size: 9, weight: FontWeight.w700)),
+                  child: Text(
+                    '$alerts',
+                    textAlign: TextAlign.center,
+                    style: AppType.mono(
+                        color: AppColors.bg, size: 9, weight: FontWeight.w700),
+                  ),
                 ),
               ),
           ],
@@ -238,8 +208,6 @@ class _DayRangeMenu extends StatelessWidget {
   final int value;
   final ValueChanged<int> onChanged;
 
-  static const _labels = {1: '24H', 2: '48H', 7: '7D'};
-
   @override
   Widget build(BuildContext context) {
     return PopupMenuButton<int>(
@@ -247,10 +215,11 @@ class _DayRangeMenu extends StatelessWidget {
       initialValue: value,
       color: AppColors.surface,
       onSelected: onChanged,
-      itemBuilder: (_) => _labels.entries
+      itemBuilder: (_) => SettingsState.dayRangeLabels.entries
           .map((e) => PopupMenuItem(
                 value: e.key,
-                child: Text(e.value, style: AppType.mono(color: AppColors.text, size: 12)),
+                child: Text(e.value,
+                    style: AppType.mono(color: AppColors.text, size: 12)),
               ))
           .toList(),
       child: Container(
@@ -263,8 +232,11 @@ class _DayRangeMenu extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(_labels[value] ?? '24H',
-                style: AppType.mono(color: AppColors.text, size: 11, weight: FontWeight.w600)),
+            Text(
+              SettingsState.dayRangeLabels[value] ?? '${value}D',
+              style: AppType.mono(
+                  color: AppColors.text, size: 11, weight: FontWeight.w600),
+            ),
             const SizedBox(width: 4),
             const Icon(Icons.expand_more, size: 14, color: AppColors.muted),
           ],

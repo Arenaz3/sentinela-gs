@@ -1,17 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
-import 'package:provider/provider.dart';
 
-import '../models/hotspot.dart';
+import '../blocs/hotspots/hotspots_bloc.dart';
+import '../blocs/regions/regions_bloc.dart';
+import '../blocs/settings/settings_bloc.dart';
 import '../models/region_alert.dart';
 import '../models/risk_level.dart';
-import '../state/hotspots_provider.dart';
-import '../state/regions_provider.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_type.dart';
 import '../widgets/precision.dart';
+import '../widgets/state_views.dart';
 
-/// Tela "Visão Geral" — linguagem Instrumento de Precisão.
 class OverviewScreen extends StatelessWidget {
   const OverviewScreen({super.key});
 
@@ -22,122 +22,159 @@ class OverviewScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hp = context.watch<HotspotsProvider>();
-    final regionsProvider = context.watch<RegionsProvider>();
-    final alerts = regionsProvider.alerts(hp.hotspots);
-    final topAlert = alerts.where((a) => a.hasFire).isEmpty
-        ? null
-        : alerts.firstWhere((a) => a.hasFire);
+    return BlocBuilder<HotspotsBloc, HotspotsState>(
+      builder: (context, hotspotsState) {
+        if (hotspotsState is HotspotsInitial || hotspotsState is HotspotsLoading) {
+          return const LoadingStateView();
+        }
+        if (hotspotsState is HotspotsError) {
+          return ErrorStateView(
+            message: hotspotsState.message,
+            onRetry: () {
+              final settings = context.read<SettingsBloc>().state;
+              context.read<HotspotsBloc>().add(HotspotsRefreshRequested(
+                mapKey: settings.mapKey,
+                dayRange: settings.dayRange,
+              ));
+            },
+          );
+        }
+        if (hotspotsState is HotspotsMissingKey) {
+          return const MissingKeyStateView();
+        }
+        if (hotspotsState is HotspotsEmpty) {
+          return const EmptyStateView(message: 'NENHUM FOCO DETECTADO');
+        }
 
-    final now = hp.lastUpdated ?? DateTime.now();
-    final dateStr =
-        '${now.day.toString().padLeft(2, '0')} ${_meses[now.month - 1]} ${now.year}';
-    final timeStr = DateFormat('HH:mm').format(now);
+        final state = hotspotsState as HotspotsLoaded;
+        final settings = context.watch<SettingsBloc>().state;
+        final regionsState = context.watch<RegionsBloc>().state;
+        final alerts = regionsState.alerts(state.hotspots);
+        final topAlert = alerts.where((a) => a.hasFire).isEmpty
+            ? null
+            : alerts.firstWhere((a) => a.hasFire);
 
-    final alto = hp.countByRisk(RiskLevel.alto);
-    final medio = hp.countByRisk(RiskLevel.medio);
-    final baixo = hp.countByRisk(RiskLevel.baixo);
-    final pctAlto = hp.total == 0 ? 0 : (alto / hp.total * 100);
+        final now = state.lastUpdated.toUtc();
+        final dateStr =
+            '${now.day.toString().padLeft(2, '0')} ${_meses[now.month - 1]} ${now.year}';
+        final timeStr = DateFormat('HH:mm').format(now);
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-      children: [
-        // Cabeçalho
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        final alto = state.countByRisk(RiskLevel.alto);
+        final medio = state.countByRisk(RiskLevel.medio);
+        final baixo = state.countByRisk(RiskLevel.baixo);
+        final pctAlto = state.total == 0 ? 0 : (alto / state.total * 100);
+
+        // Latitude do foco mais intenso projetada na régua (5°S → 23°S).
+        final strongest =
+            state.hotspots.reduce((a, b) => a.frp >= b.frp ? a : b);
+        final rulerFraction =
+            ((-strongest.latitude - 5) / 18).clamp(0.0, 1.0);
+
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
           children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Eyebrow('MONITORAMENTO ORBITAL · NASA FIRMS'),
-                  const SizedBox(height: 8),
-                  Text('Sentinela', style: AppType.display(size: 34, weight: FontWeight.w800)),
-                ],
-              ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Eyebrow('MONITORAMENTO ORBITAL · NASA FIRMS'),
+                      const SizedBox(height: 8),
+                      Text('Sentinela',
+                          style: AppType.display(size: 34, weight: FontWeight.w800)),
+                    ],
+                  ),
+                ),
+                const Padding(
+                  padding: EdgeInsets.only(top: 6),
+                  child: Eyebrow(
+                    'AO VIVO',
+                    color: AppColors.blue,
+                    dotColor: AppColors.blue,
+                    size: 10,
+                  ),
+                ),
+              ],
             ),
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Eyebrow(
-                hp.isLive ? 'AO VIVO' : 'AMOSTRA',
-                color: hp.isLive ? AppColors.blue : AppColors.ember,
-                dotColor: hp.isLive ? AppColors.blue : AppColors.ember,
-                size: 10,
-              ),
+            const SizedBox(height: 8),
+            Text(
+              '$dateStr  /  MODIS · VIIRS  /  órbita $timeStr UTC',
+              style: AppType.mono(color: AppColors.muted, size: 10.5, spacing: 0.5),
+            ),
+            const SizedBox(height: 14),
+            TickRuler(
+              labels: const ['5°S', '11°S', '17°S', '23°S'],
+              markerFraction: rulerFraction,
+              markerLabel: 'FRP MAX',
+            ),
+            const SizedBox(height: 18),
+
+            _AlertCard(alert: topAlert),
+            const SizedBox(height: 26),
+
+            SectionHeader('01', 'Balanço orbital',
+                trailing: '${settings.dayRangeLabel} · BR'),
+            LedgerRow(
+              icon: Icons.local_fire_department_outlined,
+              label: 'Focos detectados',
+              sub: '${settings.dayRangePhrase} · território nacional',
+              value: '${state.total}',
+              unit: 'focos',
+            ),
+            const Hairline(color: AppColors.hairlineSoft),
+            LedgerRow(
+              icon: Icons.bolt_outlined,
+              label: 'Energia radiativa',
+              sub: 'FRP total acumulado',
+              value: NumberFormat('#,###', 'en_US')
+                  .format(state.totalFrp)
+                  .replaceAll(',', '.'),
+              unit: 'MW',
+              valueColor: AppColors.ember,
+            ),
+            const Hairline(color: AppColors.hairlineSoft),
+            LedgerRow(
+              icon: Icons.priority_high,
+              label: 'Classificados alto risco',
+              sub: '${pctAlto.toStringAsFixed(1).replaceAll('.', ',')}% do total',
+              value: '$alto',
+              unit: 'de ${state.total}',
+              valueColor: AppColors.high,
+            ),
+            const SizedBox(height: 16),
+            _SeverityBar(alto: alto, medio: medio, baixo: baixo),
+            const SizedBox(height: 28),
+
+            SectionHeader('02', 'Atividade · ${settings.dayRangePeriod}',
+                trailing: 'FRP AGREGADO'),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Text('Detecções por hora',
+                    style: AppType.display(size: 15, weight: FontWeight.w700)),
+                const Spacer(),
+                Text(
+                  '▲ pico ${state.peakHour.toString().padLeft(2, '0')}h',
+                  style: AppType.mono(
+                      color: AppColors.ember, size: 10.5, weight: FontWeight.w600),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            ActivitySparkline(values: state.hourlyFrp),
+            const SizedBox(height: 6),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                for (final t in ['00h', '06h', '12h', '18h', '24h'])
+                  Text(t, style: AppType.mono(color: AppColors.faint, size: 9)),
+              ],
             ),
           ],
-        ),
-        const SizedBox(height: 8),
-        Text(
-          '$dateStr  /  MODIS · VIIRS  /  órbita $timeStr UTC',
-          style: AppType.mono(color: AppColors.muted, size: 10.5, spacing: 0.5),
-        ),
-        const SizedBox(height: 14),
-        const TickRuler(
-          labels: ['5°S', '12°S', '16°S', '23°S'],
-          markerFraction: 0.52,
-          markerLabel: 'PCN',
-        ),
-        const SizedBox(height: 18),
-
-        // Card de alerta
-        _AlertCard(alert: topAlert),
-        const SizedBox(height: 26),
-
-        // 01 — Balanço orbital
-        SectionHeader('01', 'Balanço orbital', trailing: '24H · BR'),
-        LedgerRow(
-          icon: Icons.local_fire_department_outlined,
-          label: 'Focos detectados',
-          sub: 'últimas 24h · território nacional',
-          value: '${hp.total}',
-          unit: 'focos',
-        ),
-        const Hairline(color: AppColors.hairlineSoft),
-        LedgerRow(
-          icon: Icons.bolt_outlined,
-          label: 'Energia radiativa',
-          sub: 'FRP total acumulado',
-          value: NumberFormat('#,###', 'en_US').format(hp.totalFrp).replaceAll(',', '.'),
-          unit: 'MW',
-          valueColor: AppColors.ember,
-        ),
-        const Hairline(color: AppColors.hairlineSoft),
-        LedgerRow(
-          icon: Icons.priority_high,
-          label: 'Classificados alto risco',
-          sub: '${pctAlto.toStringAsFixed(1).replaceAll('.', ',')}% do total',
-          value: '$alto',
-          unit: 'de ${hp.total}',
-          valueColor: AppColors.high,
-        ),
-        const SizedBox(height: 16),
-        _SeverityBar(alto: alto, medio: medio, baixo: baixo),
-        const SizedBox(height: 28),
-
-        // 02 — Atividade 24h
-        SectionHeader('02', 'Atividade · 24 horas', trailing: 'FRP AGREGADO'),
-        const SizedBox(height: 14),
-        Row(
-          children: [
-            Text('Detecções por hora',
-                style: AppType.display(size: 15, weight: FontWeight.w700)),
-            const Spacer(),
-            Text('▲ pico ${hp.peakHour().toString().padLeft(2, '0')}h',
-                style: AppType.mono(color: AppColors.ember, size: 10.5, weight: FontWeight.w600)),
-          ],
-        ),
-        const SizedBox(height: 14),
-        ActivitySparkline(values: hp.hourlyFrp()),
-        const SizedBox(height: 6),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            for (final t in ['00h', '06h', '12h', '18h', '24h'])
-              Text(t, style: AppType.mono(color: AppColors.faint, size: 9)),
-          ],
-        ),
-      ],
+        );
+      },
     );
   }
 }
@@ -162,18 +199,21 @@ class _AlertCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Eyebrow('SEM REGIÃO EM ALERTA', color: AppColors.low, dotColor: AppColors.low),
+            const Eyebrow('SEM REGIÃO EM ALERTA',
+                color: AppColors.low, dotColor: AppColors.low),
             const SizedBox(height: 10),
-            Text('Perímetro estável', style: AppType.display(size: 21, weight: FontWeight.w700)),
+            Text('Perímetro estável',
+                style: AppType.display(size: 21, weight: FontWeight.w700)),
             const SizedBox(height: 8),
-            Text('Nenhum foco dentro do raio das regiões monitoradas no período.',
-                style: AppType.body(size: 12.5)),
+            Text(
+              'Nenhum foco dentro do raio das regiões monitoradas no período.',
+              style: AppType.body(size: 12.5),
+            ),
           ],
         ),
       );
     }
 
-    // Foco mais intenso dentro da região.
     final strongest = a.hotspots.reduce((x, y) => x.frp >= y.frp ? x : y);
     return PrecisionCard(
       ticks: true,
@@ -192,8 +232,10 @@ class _AlertCard extends StatelessWidget {
                     Eyebrow('ALERTA · RISCO ${a.risk.label.toUpperCase()}',
                         color: a.risk.color, dotColor: a.risk.color),
                     const Spacer(),
-                    Text(_coord(a.region.latitude, a.region.longitude),
-                        style: AppType.mono(color: AppColors.muted, size: 10)),
+                    Text(
+                      _coord(a.region.latitude, a.region.longitude),
+                      style: AppType.mono(color: AppColors.muted, size: 10),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 12),
@@ -214,8 +256,12 @@ class _AlertCard extends StatelessWidget {
               children: [
                 _miniCell('DISTÂNCIA', a.nearestKm.toStringAsFixed(0), 'km'),
                 const VerticalDivider(width: 1, color: AppColors.hairline),
-                _miniCell('FRP PICO', strongest.frp.toStringAsFixed(1).replaceAll('.', ','), 'MW',
-                    color: AppColors.high),
+                _miniCell(
+                  'FRP PICO',
+                  strongest.frp.toStringAsFixed(1).replaceAll('.', ','),
+                  'MW',
+                  color: AppColors.high,
+                ),
                 const VerticalDivider(width: 1, color: AppColors.hairline),
                 _miniCell('SENSOR', strongest.satellite, null),
               ],
@@ -226,7 +272,8 @@ class _AlertCard extends StatelessWidget {
     );
   }
 
-  Widget _miniCell(String label, String value, String? unit, {Color color = AppColors.text}) {
+  Widget _miniCell(String label, String value, String? unit,
+      {Color color = AppColors.text}) {
     return Expanded(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
@@ -274,11 +321,17 @@ class _SeverityBar extends StatelessWidget {
           borderRadius: BorderRadius.circular(2),
           child: Row(
             children: [
-              Expanded(flex: alto == 0 ? 0 : alto, child: Container(height: 6, color: AppColors.high)),
+              Expanded(
+                  flex: alto == 0 ? 0 : alto,
+                  child: Container(height: 6, color: AppColors.high)),
               if (alto > 0 && (medio > 0 || baixo > 0)) const SizedBox(width: 2),
-              Expanded(flex: medio == 0 ? 0 : medio, child: Container(height: 6, color: AppColors.medium)),
+              Expanded(
+                  flex: medio == 0 ? 0 : medio,
+                  child: Container(height: 6, color: AppColors.medium)),
               if (medio > 0 && baixo > 0) const SizedBox(width: 2),
-              Expanded(flex: baixo == 0 ? 0 : baixo, child: Container(height: 6, color: AppColors.low)),
+              Expanded(
+                  flex: baixo == 0 ? 0 : baixo,
+                  child: Container(height: 6, color: AppColors.low)),
             ],
           ),
         ),
@@ -304,7 +357,9 @@ class _SeverityBar extends StatelessWidget {
           Container(width: 7, height: 7, color: c),
           const SizedBox(width: 6),
           Text('$l ', style: AppType.mono(color: AppColors.muted, size: 10)),
-          Text('$v', style: AppType.mono(color: AppColors.text, size: 10, weight: FontWeight.w700)),
+          Text('$v',
+              style: AppType.mono(
+                  color: AppColors.text, size: 10, weight: FontWeight.w700)),
         ],
       );
 }
