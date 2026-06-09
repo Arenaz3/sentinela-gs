@@ -15,8 +15,6 @@ pubspec.lock
 *.iws
 
 # Plataformas geradas por `flutter create .`
-/android/
-/ios/
 /linux/
 /macos/
 /windows/

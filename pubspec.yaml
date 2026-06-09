@@ -20,6 +20,8 @@ dependencies:
   http: ^1.2.2
   # Gerência de estado
   provider: ^6.1.2
+  # Injeção de dependências
+  get_it: ^7.6.7
   # Persistência local das regiões monitoradas + MAP_KEY
   shared_preferences: ^2.3.2
   # Formatação de datas/números em pt-BR
